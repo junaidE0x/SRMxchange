@@ -10,8 +10,55 @@ import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { User, Shield, Eye, EyeOff } from 'lucide-react'
 
-/*const DEPARTMENTS = ['CSE', 'ECE', 'MECH', 'CIVIL', 'IT', 'AIDS', 'AIML', 'EEE']*/
-/*const YEARS = ['1', '2', '3', '4']*/
+const DEPARTMENTS = [
+  'CSE',
+  'ECE',
+  'EEE',
+  'MECH',
+  'CIVIL',
+  'IT',
+  'AIDS',
+  'AIML',
+  'AERO',
+  'AUTO',
+  'BME',
+  'BT',
+  'CHE',
+  'EIE',
+  'MTR',
+  'CTECH',
+  'NWC',
+  'CINTEL',
+  'DSBS',
+  'GEN',
+  'FPE',
+  'NT',
+  'MATHS',
+  'PHY',
+  'CHEM',
+  'ENG',
+  'TAMIL',
+  'COM',
+  'ECO',
+  'CSAF',
+  'PSY',
+  'SOC',
+  'CA',
+  'VISCOM',
+  'JMC',
+  'MBA',
+  'LAW',
+  'MBBS',
+  'BDS',
+  'PHARMACY',
+  'NURSING',
+  'PHYSIOTHERAPY',
+  'OT',
+  'AHS',
+  'PUBLIC_HEALTH',
+  'HOTEL_MGMT'
+];
+const YEARS = ['1', '2', '3', '4', '5', '6']
 
 export default function SettingsPage() {
   const [profile, setProfile] = useState<any>(null)

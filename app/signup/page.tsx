@@ -10,8 +10,55 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-const DEPARTMENTS = ['CSE', 'ECE', 'MECH', 'CIVIL', 'IT', 'AIDS', 'AIML', 'EEE']
-const YEARS = ['1', '2', '3', '4']
+const DEPARTMENTS = [
+  'CSE',
+  'ECE',
+  'EEE',
+  'MECH',
+  'CIVIL',
+  'IT',
+  'AIDS',
+  'AIML',
+  'AERO',
+  'AUTO',
+  'BME',
+  'BT',
+  'CHE',
+  'EIE',
+  'MTR',
+  'CTECH',
+  'NWC',
+  'CINTEL',
+  'DSBS',
+  'GEN',
+  'FPE',
+  'NT',
+  'MATHS',
+  'PHY',
+  'CHEM',
+  'ENG',
+  'TAMIL',
+  'COM',
+  'ECO',
+  'CSAF',
+  'PSY',
+  'SOC',
+  'CA',
+  'VISCOM',
+  'JMC',
+  'MBA',
+  'LAW',
+  'MBBS',
+  'BDS',
+  'PHARMACY',
+  'NURSING',
+  'PHYSIOTHERAPY',
+  'OT',
+  'AHS',
+  'PUBLIC_HEALTH',
+  'HOTEL_MGMT'
+];
+const YEARS = ['1', '2', '3', '4', '5', '6'];
 
 export default function SignupPage() {
   const router = useRouter();
@@ -40,8 +87,8 @@ export default function SignupPage() {
       setError('Passwords do not match.');
       return;
     }
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (formData.password.length < 7) {
+      setError('Password must be at least 7 characters.');
       return;
     }
     if (!formData.email.endsWith('@srmist.edu.in')) {
@@ -133,7 +180,7 @@ export default function SignupPage() {
                   id="email"
                   name="email"
                   type="email"
-                  placeholder="yourname@srmist.edu.in"
+                  placeholder="ab1234@srmist.edu.in"
                   value={formData.email}
                   onChange={handleChange}
                   required
@@ -150,7 +197,7 @@ export default function SignupPage() {
                 <Input
                   id="regNo"
                   name="regNo"
-                  placeholder="RA2211003010XXX"
+                  placeholder="REGISTRATION NUMBER"
                   value={formData.regNo}
                   onChange={handleChange}
                   required
@@ -189,8 +236,8 @@ export default function SignupPage() {
                   className="w-full rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-violet-500/50"
                 >
                   <option value="" disabled className="bg-zinc-900 text-white">Select</option>
-                  {YEARS.map(y => (
-                    <option key={y} value={y} className="bg-zinc-900 text-white">{y}st/nd/rd/th Year</option>
+                  {YEARS.map((y, index) => (
+                    <option key={y} value={y} className="bg-zinc-900 text-white">{y}{['st', 'nd', 'rd', 'th', 'th', 'th'][index]} Year</option>
                   ))}
                 </select>
               </div>
@@ -205,7 +252,7 @@ export default function SignupPage() {
                   id="password"
                   name="password"
                   type="password"
-                  placeholder="Min. 6 characters"
+                  placeholder="Enter Student portal password (min. 7 characters)"
                   value={formData.password}
                   onChange={handleChange}
                   required
