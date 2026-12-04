@@ -3,6 +3,7 @@
 import { useState, useEffect, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useSearch } from '@/components/search-context';
 import {
   GraduationCap, Search, LayoutGrid, Package,
   Inbox, Bookmark, Settings, ChevronDown, User, LogOut,
@@ -13,6 +14,13 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { NotificationBell } from '@/components/notification-bell';
 import { getCurrentUser, signOut } from '@/lib/auth';
+
+const placeholders: Record<string, string> = {
+  browse: 'Search listings, students...',
+  listings: 'Search my listings...',
+  requests: 'Search by student name...',
+  saved: 'Search saved listings...',
+};
 
 const navItems = [
   { id: 'browse', label: 'Browse', icon: LayoutGrid, href: '/dashboard' },
@@ -29,8 +37,9 @@ interface DashboardShellProps {
   onSearchChange?: (v: string) => void;
 }
 
-export function DashboardShell({ children, activeNav, search, onSearchChange }: DashboardShellProps) {
+export function DashboardShell({ children, activeNav }: DashboardShellProps) {
   const router = useRouter();
+  const { query, setQuery } = useSearch();
   const [profile, setProfile] = useState<any>(null);
 
   useEffect(() => {
@@ -69,16 +78,20 @@ export function DashboardShell({ children, activeNav, search, onSearchChange }: 
             <span className="text-lg font-bold gradient-text hidden sm:block">SRMxchange</span>
           </Link>
 
-          <div className="flex-1 max-w-md relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search listings, students..."
-              value={search ?? ''}
-              onChange={(e) => onSearchChange?.(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.08] text-sm placeholder:text-muted-foreground focus:outline-none focus:border-violet-500/40 focus:ring-1 focus:ring-violet-500/30 transition-all"
-            />
-          </div>
+          {activeNav !== 'settings' ? (
+            <div className="flex-1 max-w-md relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <input
+                type="text"
+                placeholder={placeholders[activeNav] ?? 'Search...'}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-2 rounded-full bg-white/[0.04] border border-white/[0.08] text-sm placeholder:text-muted-foreground focus:outline-none focus:border-violet-500/40 focus:ring-1 focus:ring-violet-500/30 transition-all"
+              />
+            </div>
+          ) : (
+            <div className="flex-1" />
+          )}
 
           <div className="flex items-center gap-2 shrink-0">
             <NotificationBell />

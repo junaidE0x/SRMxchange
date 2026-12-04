@@ -43,7 +43,7 @@ export default function ListingDetailPage() {
       // Fetch listing with poster's profile
       const { data, error } = await supabase
         .from('listings')
-        .select(`*, profiles(name, dept, year, reg_no)`)
+        .select(`*, profiles(name, dept, year)`)
         .eq('id', id)
         .single();
 
@@ -84,7 +84,8 @@ export default function ListingDetailPage() {
     });
 
     if (error) {
-      toast.error('Failed to send request.');
+      // 23505 = unique violation: this student already requested this listing
+      toast.error(error.code === '23505' ? 'You have already requested this listing.' : 'Failed to send request.')
     } else {
       toast.success(`Request sent! ${listing.profiles?.name || 'Student'} will be notified.`);
     }

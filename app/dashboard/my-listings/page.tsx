@@ -8,14 +8,22 @@ import { getUserListings, deleteListing } from '@/lib/listings';
 import { getCurrentUser } from '@/lib/auth';
 import { ListingCard } from '@/components/listing-card';
 import { PostListingModal } from '@/components/post-listing-modal';
+import { EditListingModal } from '@/components/edit-listing-modal';
 import { DashboardShell } from '@/components/dashboard-shell';
 import { PageTransition } from '@/components/page-transition';
+import { useSearch } from '@/components/search-context';
 import { toast } from 'sonner';
 
 export default function MyListingsPage() {
+  const { query } = useSearch(); // ✅ shared search
   const [listings, setListings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<any>(null);
+
+  const handleSaved = (updated: any) => {
+    setListings((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
+  };
 
   useEffect(() => {
     async function load() {
@@ -43,9 +51,23 @@ export default function MyListingsPage() {
     }
   };
 
-  const handleEdit = (id: string) => {
-    toast.info('Edit functionality coming soon — for now you can delete and repost.');
+  const handleEdit = (idOrListing: any) => {
+    const listing =
+      typeof idOrListing === 'string'
+        ? listings.find((l) => l.id === idOrListing)
+        : idOrListing;
+    if (listing) setEditing(listing);
   };
+
+  // ✅ filter against shared query
+  const q = query.trim().toLowerCase();
+  const visibleListings = listings.filter(
+    (l) =>
+      !q ||
+      l.title?.toLowerCase().includes(q) ||
+      l.category?.toLowerCase().includes(q) ||
+      l.description?.toLowerCase().includes(q)
+  );
 
   return (
     <PageTransition>
@@ -56,7 +78,7 @@ export default function MyListingsPage() {
             <p className="text-sm text-muted-foreground mt-1">
               {loading
                 ? 'Loading your listings...'
-                : `${listings.length} ${listings.length === 1 ? 'listing' : 'listings'}`}
+                : `${visibleListings.length} ${visibleListings.length === 1 ? 'listing' : 'listings'}`}
             </p>
           </div>
           <Button
@@ -71,10 +93,10 @@ export default function MyListingsPage() {
           <div className="text-center py-20">
             <p className="text-muted-foreground animate-pulse">Loading listings...</p>
           </div>
-        ) : listings.length > 0 ? (
+        ) : visibleListings.length > 0 ? (
           <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             <AnimatePresence>
-              {listings.map((listing, i) => (
+              {visibleListings.map((listing, i) => (
                 <div key={listing.id} className="relative group">
                   <ListingCard
                     listing={listing}
@@ -84,12 +106,6 @@ export default function MyListingsPage() {
                     onDelete={handleDelete}
                     exitAnimation
                   />
-                  <button
-                    onClick={() => handleDelete(listing.id)}
-                    className="absolute top-3 right-3 z-20 text-xs text-red-400 hover:text-red-300 bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-lg border border-red-500/30 backdrop-blur-md transition-colors"
-                  >
-                    Delete
-                  </button>
                 </div>
               ))}
             </AnimatePresence>
@@ -97,17 +113,31 @@ export default function MyListingsPage() {
         ) : (
           <div className="text-center py-20">
             <Package className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
-            <p className="text-muted-foreground">You haven't posted any listings yet.</p>
-            <Button
-              onClick={() => setModalOpen(true)}
-              className="mt-4 btn-press bg-gradient-to-r from-violet-600 to-violet-500 text-white rounded-xl"
-            >
-              <Plus className="h-4 w-4 mr-1.5" /> Post your first listing
-            </Button>
+            <p className="text-muted-foreground">
+              {q
+                ? 'No listings match your search.'
+                : "You haven't posted any listings yet."}
+            </p>
+            {!q && (
+              <Button
+                onClick={() => setModalOpen(true)}
+                className="mt-4 btn-press bg-gradient-to-r from-violet-600 to-violet-500 text-white rounded-xl"
+              >
+                <Plus className="h-4 w-4 mr-1.5" /> Post your first listing
+              </Button>
+            )}
           </div>
         )}
 
         <PostListingModal open={modalOpen} onClose={() => setModalOpen(false)} />
+
+        {editing && (
+          <EditListingModal
+            listing={editing}
+            onClose={() => setEditing(null)}
+            onSaved={handleSaved}
+          />
+        )}
       </DashboardShell>
     </PageTransition>
   );

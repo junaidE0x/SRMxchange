@@ -7,6 +7,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { getSavedListings } from '@/lib/listings';
 import { DashboardShell } from '@/components/dashboard-shell';
 import { ListingCard } from '@/components/listing-card';
+import { useSearch } from '@/components/search-context';
 import { toast } from 'sonner';
 import { Bookmark } from 'lucide-react';
 import Link from 'next/link';
@@ -20,6 +21,7 @@ function unwrapListing(row: any) {
 
 export default function SavedPage() {
   const router = useRouter();
+  const { query } = useSearch(); // ✅ shared search
   const [saved, setSaved] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -64,6 +66,15 @@ export default function SavedPage() {
     .map((s) => ({ ...s, listings: unwrapListing(s) }))
     .filter((s) => s && s.listings);
 
+  // ✅ filter the unwrapped list — matches title and seller name
+  const q = query.trim().toLowerCase();
+  const visibleSaved = validSaved.filter(
+    (s) =>
+      !q ||
+      s.listings?.title?.toLowerCase().includes(q) ||
+      s.listings?.profiles?.name?.toLowerCase().includes(q)
+  );
+
   return (
     <DashboardShell activeNav="saved">
       <div className="mb-6">
@@ -71,7 +82,9 @@ export default function SavedPage() {
         <p className="text-sm text-muted-foreground mt-1">
           {loading
             ? 'Loading saved listings...'
-            : `${validSaved.length} ${validSaved.length === 1 ? 'listing' : 'listings'} bookmarked`}
+            : q
+              ? `${visibleSaved.length} of ${validSaved.length} bookmarked`
+              : `${validSaved.length} ${validSaved.length === 1 ? 'listing' : 'listings'} bookmarked`}
         </p>
       </div>
 
@@ -92,9 +105,15 @@ export default function SavedPage() {
             </Button>
           </Link>
         </div>
+      ) : visibleSaved.length === 0 ? (
+        // has saved items, but none match the search
+        <div className="text-center py-20">
+          <Bookmark className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
+          <p className="text-muted-foreground">No saved listings match your search.</p>
+        </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {validSaved.map((s) => (
+          {visibleSaved.map((s) => (
             <div key={s.id} className="relative group">
               <ListingCard
                 listing={s.listings}

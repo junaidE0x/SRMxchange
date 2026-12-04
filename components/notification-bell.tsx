@@ -186,7 +186,6 @@ export function NotificationBell() {
     setNotifications(combined);
   };
 
-  // ✅ Single, self-contained useEffect with init() inside and proper cleanup
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
 
   useEffect(() => {
@@ -235,16 +234,29 @@ export function NotificationBell() {
     };
   }, []);
 
-  // Click-outside handler
+  // ✅ Fixed: using pointerdown in the capture phase
   useEffect(() => {
-    const handler = (e: MouseEvent) => {
+    if (!open) return;
+
+    // pointerdown (not mousedown) because Radix menus suppress the mousedown
+    // that follows their own pointerdown, which left this panel open
+    const onPointerDown = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+
+    // `true` = capture phase, so it runs even if another component stops the event
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   const markAllRead = () => {
     if (!userId) return;
@@ -291,7 +303,8 @@ export function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.95 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            className="absolute right-0 top-12 w-80 glass-strong rounded-2xl shadow-2xl overflow-hidden z-50"
+            // Solid background prevents page content from bleeding through
+            className="absolute right-0 mt-2 w-80 rounded-xl border border-white/10 bg-[#111118] shadow-2xl overflow-hidden z-50"
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
               <span className="text-sm font-semibold">Notifications</span>

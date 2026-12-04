@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
-import { User, Shield, Eye, EyeOff } from 'lucide-react'
+import { User, Shield } from 'lucide-react'
+import { normalizePhone, formatPhone } from '@/lib/phone'
 
 const DEPARTMENTS = [
   'CSE',
@@ -82,7 +83,7 @@ export default function SettingsPage() {
           name: profile.name ?? '',
           dept: profile.dept ?? '',
           year: profile.year ? String(profile.year) : '',
-          phone: profile.phone ?? '',
+          phone: formatPhone(profile.phone), // ✅ pretty format for display
           show_phone: Boolean(profile.show_phone),
           show_email: Boolean(profile.show_email),
           show_reg_no: Boolean(profile.show_reg_no),
@@ -93,23 +94,32 @@ export default function SettingsPage() {
   }, [])
 
   const handleSave = async () => {
-    setLoading(true)
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        name: form.name,
-        dept: form.dept,
-        year: parseInt(form.year),
-        phone: form.phone,
-        show_phone: form.show_phone,
-        show_email: form.show_email,
-        show_reg_no: form.show_reg_no,
-      })
-      .eq('id', profile.id)
+    const phone = normalizePhone(form.phone)
+    if (phone === null) {
+      toast.error('Enter a valid 10-digit Indian mobile number.')
+      return
+    }
 
-    if (error) {
+    setLoading(true)
+    // Public fields and private fields live in different tables now
+    const [pub, priv] = await Promise.all([
+      supabase.from('profiles')
+        .update({ name: form.name, dept: form.dept, year: parseInt(form.year) })
+        .eq('id', profile.id),
+      supabase.from('profile_private')
+        .update({
+          phone: phone || null,
+          show_phone: form.show_phone,
+          show_email: form.show_email,
+          show_reg_no: form.show_reg_no,
+        })
+        .eq('id', profile.id),
+    ])
+
+    if (pub.error || priv.error) {
       toast.error('Failed to save changes.')
     } else {
+      setForm(p => ({ ...p, phone: formatPhone(phone) }))
       toast.success('Profile updated!')
     }
     setLoading(false)
@@ -144,7 +154,6 @@ export default function SettingsPage() {
             <Input
               value={profile?.name ?? ''}
               disabled
-              /*onChange={e => setForm(p => ({ ...p, name: e.target.value }))}*/
               className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
             />
           </div>
@@ -156,20 +165,16 @@ export default function SettingsPage() {
               <Input
                 value={profile?.dept ?? ''}
                 disabled
-                /*onChange={e => setForm(p => ({ ...p, dept: e.target.value }))}*/
                 className="w-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/50"
-              >
-              </Input>
+              />
             </div>
             <div className="space-y-2">
               <Label>Year</Label>
               <Input
                 value={profile?.year ?? ''}
                 disabled
-                /*onChange={e => setForm(p => ({ ...p, year: e.target.value }))}*/
                 className="w-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/50"
-              >
-              </Input>
+              />
             </div>
           </div>
 
@@ -179,7 +184,14 @@ export default function SettingsPage() {
             <Input
               value={form.phone}
               onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
-              placeholder="+91 98765 43210"
+              onBlur={() => {
+                // Reformat on blur if the number is valid; leave it alone if not,
+                // so the user can fix a typo instead of losing their input
+                const n = normalizePhone(form.phone)
+                if (n) setForm(p => ({ ...p, phone: formatPhone(n) }))
+              }}
+              placeholder="+91 98745 43210"
+              inputMode="tel"
               className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
             />
             <p className="text-xs text-muted-foreground">
@@ -216,7 +228,6 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Toggle helper component inline */}
           {[
             {
               key: 'show_phone',

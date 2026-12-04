@@ -1,14 +1,16 @@
 'use client';
 
 import { signUp } from '@/lib/auth'
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { GraduationCap, ArrowLeft, Lock, Mail, User, Hash } from 'lucide-react';
+import { GraduationCap, ArrowLeft, Mail, User, Hash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/password-input';
+import { hasAcceptedGuide } from '@/lib/guide';
 
 const DEPARTMENTS = [
   'CSE',
@@ -73,6 +75,11 @@ export default function SignupPage() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // ✅ Force users to read the guide before signing up
+  useEffect(() => {
+    if (!hasAcceptedGuide()) router.replace('/guide')
+  }, [router])
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -246,37 +253,31 @@ export default function SignupPage() {
             {/* Password */}
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="password"
-                  name="password"
-                  type="password"
-                  placeholder="Enter Student portal password (min. 7 characters)"
-                  value={formData.password}
-                  onChange={handleChange}
-                  required
-                  className="pl-10 bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
-                />
-              </div>
+              <PasswordInput
+                id="password"
+                name="password"
+                placeholder="Min. 6 characters"
+                value={formData.password}
+                onChange={handleChange}
+                autoComplete="new-password"
+                required
+                className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
+              />
             </div>
 
             {/* Confirm Password */}
             <div className="space-y-2">
               <Label htmlFor="confirmPassword">Confirm Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type="password"
-                  placeholder="Repeat your password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  required
-                  className="pl-10 bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
-                />
-              </div>
+              <PasswordInput
+                id="confirmPassword"
+                name="confirmPassword"
+                placeholder="Repeat your password"
+                value={formData.confirmPassword}
+                onChange={handleChange}
+                autoComplete="new-password"
+                required
+                className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
+              />
             </div>
 
             {/* Error */}

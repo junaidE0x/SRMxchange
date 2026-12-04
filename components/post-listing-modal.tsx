@@ -97,13 +97,6 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
     const formData = new FormData();
     formData.append('file', file);
     formData.append('upload_preset', 'rexchange_listings');
-    
-    // Request pre-generation of both sizes on upload
-    /*formData.append(
-      'eager',
-      'w_800,h_600,c_fit,q_auto,f_auto|w_400,h_300,c_fit,q_auto,f_auto'
-    );
-    formData.append('eager_async', 'true');*/
 
     try {
       // Upload to Cloudinary 
@@ -253,6 +246,7 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
                     placeholder="e.g. Calculus by Thomas — 3rd Sem"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
+                    maxLength={100}
                     required
                     className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
                   />
@@ -292,6 +286,7 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
                     placeholder="Describe the item, condition, pickup location on campus..."
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
+                    maxLength={1000}
                     required
                     rows={4}
                     className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50 resize-none"

@@ -13,6 +13,7 @@ import { ListingCard } from '@/components/listing-card';
 import { PostListingModal } from '@/components/post-listing-modal';
 import { DashboardShell } from '@/components/dashboard-shell';
 import { PageTransition } from '@/components/page-transition';
+import { useSearch } from '@/components/search-context';
 
 const filterChips: { id: 'all' | CategoryId; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -60,13 +61,13 @@ function RippleChip({ active, onClick, label }: { active: boolean; onClick: () =
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { query } = useSearch(); // ✅ shared search — replaces local state
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [listings, setListings] = useState<any[]>([]);
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [modalOpen, setModalOpen] = useState(false);
-  const [search, setSearch] = useState('');
 
   async function loadListings(category: string) {
     const { data, error } = await getListings(category);
@@ -92,7 +93,6 @@ export default function DashboardPage() {
       try {
         const { user, profile } = await getCurrentUser();
 
-        // If no session, redirect to login
         if (!user) {
           router.push('/login');
           return;
@@ -117,12 +117,13 @@ export default function DashboardPage() {
     loadListings(catId);
   };
 
+  // ✅ only change: `search` -> `query`
   const filtered = listings.filter((l) => {
     const studentName = l.student?.name || l.profiles?.name || '';
     const searchMatch =
-      !search ||
-      l.title?.toLowerCase().includes(search.toLowerCase()) ||
-      studentName.toLowerCase().includes(search.toLowerCase());
+      !query ||
+      l.title?.toLowerCase().includes(query.toLowerCase()) ||
+      studentName.toLowerCase().includes(query.toLowerCase());
     return searchMatch;
   });
 
@@ -136,7 +137,8 @@ export default function DashboardPage() {
 
   return (
     <PageTransition>
-      <DashboardShell activeNav="browse" search={search} onSearchChange={setSearch}>
+      {/* ✅ no more search/onSearchChange props — DashboardShell reads context itself */}
+      <DashboardShell activeNav="browse">
         {/* Welcome banner — animated gradient */}
         <div className="relative rounded-2xl p-6 mb-6 overflow-hidden">
           <div
@@ -149,8 +151,8 @@ export default function DashboardPage() {
           <div className="relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <p className="text-sm text-muted-foreground flex items-center gap-2">
-                {new Date().getHours() < 21 
-                  ? <Sun className="h-4 w-4 text-amber-400" /> 
+                {new Date().getHours() < 21
+                  ? <Sun className="h-4 w-4 text-amber-400" />
                   : <Moon className="h-4 w-4 text-blue-400" />
                 }
                 {getGreeting()}

@@ -5,10 +5,11 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { GraduationCap, ArrowLeft, Lock, Mail } from 'lucide-react';
+import { GraduationCap, ArrowLeft, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/password-input';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -88,18 +89,15 @@ export default function LoginPage() {
 
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="pl-10 bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50 placeholder:text-muted-foreground/50"
-                />
-              </div>
+              <PasswordInput
+                id="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+                className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50 placeholder:text-muted-foreground/50"
+              />
             </div>
 
             {/* Error message — only shows when there's an error */}
@@ -122,7 +120,7 @@ export default function LoginPage() {
             </p>
             <p className="text-xs text-muted-foreground">
               Don't have an account?{' '}
-              <Link href="/signup" className="text-violet-400 hover:text-violet-300 transition-colors">
+              <Link href="/guide" className="text-violet-400 hover:text-violet-300 transition-colors">
                 Sign up
               </Link>
             </p>
