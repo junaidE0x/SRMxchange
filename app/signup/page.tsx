@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/password-input';
 import { hasAcceptedGuide } from '@/lib/guide';
+import { supabase } from '@/lib/supabase';
 
 const DEPARTMENTS = [
   'CSE',
@@ -75,6 +76,8 @@ export default function SignupPage() {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [resent, setResent] = useState(false);
 
   // ✅ Force users to read the guide before signing up
   useEffect(() => {
@@ -105,7 +108,7 @@ export default function SignupPage() {
 
     setLoading(true);
 
-    const { error } = await signUp({
+    const { error, needsConfirmation } = await signUp({
       email: formData.email,
       password: formData.password,
       name: formData.name,
@@ -120,9 +123,43 @@ export default function SignupPage() {
       return;
     }
 
-    // Redirect to dashboard on success
-    router.push('/dashboard');
+    setLoading(false);
+    // Confirmation on: show the "check your email" screen. Off: go straight in.
+    if (needsConfirmation) setShowConfirmation(true);
+    else router.push('/dashboard');
   };
+
+  // Lets people request another email if the first one doesn't arrive
+  const handleResend = async () => {
+    const { error } = await supabase.auth.resend({ type: 'signup', email: formData.email });
+    if (error) setError('Could not resend yet. Please wait a minute and try again.');
+    else setResent(true);
+  };
+
+  if (showConfirmation) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4">
+        <div className="glass-strong rounded-3xl p-8 max-w-md w-full text-center space-y-4">
+          <div className="h-16 w-16 rounded-full bg-violet-500/20 flex items-center justify-center mx-auto">
+            <Mail className="h-8 w-8 text-violet-400" />
+          </div>
+          <h2 className="text-2xl font-bold">Check your SRM email</h2>
+          <p className="text-sm text-muted-foreground">
+            We sent a confirmation link to{' '}
+            <span className="text-violet-400">{formData.email}</span>. Click it to activate your account.
+          </p>
+          <p className="text-xs text-muted-foreground">Can't find it? Check your spam or junk folder.</p>
+          {error && <p className="text-sm text-red-400">{error}</p>}
+          <Button variant="outline" onClick={handleResend} disabled={resent} className="w-full">
+            {resent ? 'Sent again. Check your inbox' : 'Resend email'}
+          </Button>
+          <Link href="/login" className="block text-sm text-violet-400 hover:text-violet-300">
+            Back to login
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center px-4 relative overflow-hidden py-12">
