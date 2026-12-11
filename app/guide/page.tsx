@@ -13,6 +13,7 @@ const HOW_TO = [
   { title: 'Post a listing', text: 'Add a clear title, the right category, an honest description and, if you like, a photo. Mark it as Free, Exchange or Paid.' },
   { title: 'Browse and request', text: 'Filter by category, search, and tap "Request to Connect" on anything you want.' },
   { title: 'Connect safely', text: 'When the owner accepts your request, contact details they chose to share are revealed. Arrange the exchange from there.' },
+  { title: 'NOTE', text: 'After the first signup/login, you may click "Browse Listings" to login to your account and view the listings without signing up again.' }
 ]
 
 const POSTING_RULES = [
