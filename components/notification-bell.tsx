@@ -192,35 +192,40 @@ export function NotificationBell() {
     let cancelled = false;
 
     async function init() {
-      const { user } = await getCurrentUser();
-      if (!user || cancelled) {
-        setLoading(false);
-        return;
+      try {
+        const { user } = await getCurrentUser();
+        if (!user || cancelled) return;
+
+        setUserId(user.id);
+        await loadNotifications(user.id);
+
+        // Remove any existing channel first before creating a new one
+        if (channelRef.current) {
+          await supabase.removeChannel(channelRef.current);
+          channelRef.current = null;
+        }
+        if (cancelled) return;
+
+        channelRef.current = supabase
+          .channel(`requests-notif-${user.id}-${Date.now()}`)
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'requests', filter: `to_user=eq.${user.id}` },
+            () => loadNotifications(user.id)
+          )
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'requests', filter: `from_user=eq.${user.id}` },
+            () => loadNotifications(user.id)
+          )
+          .subscribe();
+      } catch (err) {
+        // A failed load shows "No notifications" instead of an endless spinner
+        console.error('Notifications failed to load:', err);
+      } finally {
+        // Runs on success, failure and no-user alike, so the spinner can never get stuck
+        if (!cancelled) setLoading(false);
       }
-      setUserId(user.id);
-      await loadNotifications(user.id);
-
-      // Remove any existing channel first before creating a new one
-      if (channelRef.current) {
-        await supabase.removeChannel(channelRef.current);
-        channelRef.current = null;
-      }
-
-      if (cancelled) return;
-
-      channelRef.current = supabase
-        .channel(`requests-notif-${user.id}-${Date.now()}`) // unique name per mount
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'requests', filter: `to_user=eq.${user.id}` },
-          () => loadNotifications(user.id)
-        )
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'requests', filter: `from_user=eq.${user.id}` },
-          () => loadNotifications(user.id)
-        )
-        .subscribe();
     }
 
     init();
