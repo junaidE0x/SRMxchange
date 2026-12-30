@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export function CustomCursor() {
   const dotRef = useRef<HTMLDivElement>(null);
@@ -65,6 +65,13 @@ export function CustomCursor() {
       });
     };
   }, []);
+
+  const [fine, setFine] = useState(false);
+  useEffect(() => {
+    setFine(window.matchMedia('(pointer: fine)').matches);
+  }, []);
+
+  if (!fine) return null;
 
   return (
     <>

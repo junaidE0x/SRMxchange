@@ -184,3 +184,13 @@ select option {
   background-color: #18181b;
   color: #fafafa;
 }
+
+/* Stops looping CSS animations for users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-iteration-count: 1 !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

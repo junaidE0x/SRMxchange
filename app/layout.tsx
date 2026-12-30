@@ -1,6 +1,7 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { MotionConfig } from 'framer-motion';
 import { Toaster } from '@/components/ui/sonner';
 import { CustomCursor } from '@/components/custom-cursor';
 
@@ -23,8 +24,10 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <body className={`${inter.className} bg-background text-foreground antialiased`}>
-        <CustomCursor />
-        {children}
+        <MotionConfig reducedMotion="user">
+          <CustomCursor />
+          {children}
+        </MotionConfig>
         <Toaster
           position="bottom-right"
           toastOptions={{

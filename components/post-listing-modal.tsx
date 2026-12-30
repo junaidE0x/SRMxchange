@@ -1,39 +1,48 @@
-'use client';
+"use client";
 
-import { useState, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Image as ImageIcon, Sparkles, Upload, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { toast } from 'sonner';
-import { categories } from '@/lib/mock-data';
-import type { CategoryId, ListingType } from '@/lib/mock-data';
-import {
-  BookOpen, Cpu, FileText, Ticket, Gift,
-} from 'lucide-react';
-import { createListing } from '@/lib/listings';
-import { getCurrentUser } from '@/lib/auth';
-import { supabase } from '@/lib/supabase';
-import { useEffect } from 'react';
+import { useState, useRef } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Image as ImageIcon, Sparkles, Upload, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
+import { categories } from "@/lib/mock-data";
+import type { CategoryId, ListingType } from "@/lib/mock-data";
+import { BookOpen, Cpu, FileText, Ticket, Gift } from "lucide-react";
+import { createListing } from "@/lib/listings";
+import { getCurrentUser } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
+import { useEffect } from "react";
 
 const iconMap: Record<string, typeof BookOpen> = {
-  BookOpen, Cpu, FileText, Sparkles, Ticket, Gift,
+  BookOpen,
+  Cpu,
+  FileText,
+  Sparkles,
+  Ticket,
+  Gift,
 };
 
 const types: { id: ListingType; label: string }[] = [
-  { id: 'free', label: 'Free' },
-  { id: 'exchange', label: 'Exchange' },
-  { id: 'paid', label: 'Paid' },
+  { id: "free", label: "Free" },
+  { id: "exchange", label: "Exchange" },
+  { id: "paid", label: "Paid" },
 ];
 
-export function PostListingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<CategoryId>('books');
-  const [description, setDescription] = useState('');
-  const [type, setType] = useState<ListingType>('free');
-  const [price, setPrice] = useState('');
+export function PostListingModal({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState<CategoryId>("books");
+  const [description, setDescription] = useState("");
+  const [type, setType] = useState<ListingType>("free");
+  const [price, setPrice] = useState("");
   const [loading, setLoading] = useState(false);
   const [listingCount, setListingCount] = useState<number>(0);
   const MAX = 5;
@@ -44,10 +53,10 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
       if (!user) return;
 
       const { count } = await supabase
-        .from('listings')
-        .select('id', { count: 'exact', head: true })
-        .eq('posted_by', user.id)
-        .in('status', ['active', 'under_review']);
+        .from("listings")
+        .select("id", { count: "exact", head: true })
+        .eq("posted_by", user.id)
+        .in("status", ["active", "under_review"]);
 
       setListingCount(count ?? 0);
     }
@@ -55,7 +64,7 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
       fetchCount();
     }
   }, [open]);
-  
+
   // Image states
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -67,13 +76,13 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
     if (!file) return;
 
     // Validate type and size
-    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
     if (!allowed.includes(file.type)) {
-      toast.error('Only JPEG, PNG and WebP images allowed.');
+      toast.error("Only JPEG, PNG and WebP images allowed.");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('Image must be under 5MB.');
+      toast.error("Image must be under 5MB.");
       return;
     }
 
@@ -89,54 +98,36 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
     }
     setImagePreview(null);
     if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+      fileInputRef.current.value = "";
     }
   };
 
   const uploadToCloudinary = async (file: File): Promise<string | null> => {
     const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', 'rexchange_listings');
+    formData.append("file", file);
+    formData.append("upload_preset", "rexchange_listings");
 
     try {
-      // Upload to Cloudinary 
       const res = await fetch(
         `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
-        { method: 'POST', body: formData }
+        { method: "POST", body: formData },
       );
-
-      if (!res.ok) {
-        console.error('Cloudinary upload failed:', res.status, res.statusText);
-        return null;
-      }
-      
       const data = await res.json();
-      const imageUrl = data.secure_url;
 
-      // Run Google Vision moderation before returning URL
-      const modRes = await fetch('/api/moderate-image', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageUrl })
-      });
-
-      if (!modRes.ok) {
-        console.error('Moderation API error:', modRes.status, modRes.statusText);
-        toast.error('Image moderation service unavailable. Please try again.');
+      if (!res.ok || data.error) {
+        console.error("Cloudinary error:", data.error);
+        toast.error(
+          `Image upload failed: ${data.error?.message ?? res.status}`,
+        );
         return null;
       }
 
-      const { safe, reason } = await modRes.json();
-
-      if (!safe) {
-        toast.error(reason ?? 'Image was flagged and cannot be uploaded.');
-        return null; // block the listing
-      }
-
-      return imageUrl;
-    } catch (error) {
-      console.error('Upload error:', error);
-      toast.error('Failed to upload image. Please try again.');
+      // Image moderation is off until Google Vision billing is enabled.
+      // When it is, call /api/moderate-image here with { imageUrl: data.secure_url }.
+      return data.secure_url as string;
+    } catch (err) {
+      console.error("Upload error:", err);
+      toast.error("Could not reach the image server. Check your connection.");
       return null;
     }
   };
@@ -148,7 +139,7 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
 
     const { user } = await getCurrentUser();
     if (!user) {
-      toast.error('You must be logged in to post.');
+      toast.error("You must be logged in to post.");
       setLoading(false);
       setIsUploading(false);
       return;
@@ -172,34 +163,38 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
       category,
       description,
       type,
-      price: type === 'paid' ? price : undefined,
+      price: type === "paid" ? price : undefined,
       postedBy: user.id,
       imageUrl, // pass the Cloudinary URL
     });
 
     if (flagged) {
-      toast.error(error?.message || 'Your listing contains inappropriate content and cannot be posted.');
+      toast.error(
+        error?.message ||
+          "Your listing contains inappropriate content and cannot be posted.",
+      );
       setLoading(false);
       setIsUploading(false);
       return;
     }
 
     if (error) {
-      toast.error(error.message || 'Failed to post listing.');
+      console.error("Insert failed:", error);
+      toast.error(error.message ?? "Failed to post listing.");
       setLoading(false);
       setIsUploading(false);
       return;
     }
 
-    toast.success('Listing posted successfully!');
+    toast.success("Listing posted successfully!");
 
     // Reset form
     setLoading(false);
     setIsUploading(false);
-    setTitle('');
-    setDescription('');
-    setPrice('');
-    setType('free');
+    setTitle("");
+    setDescription("");
+    setPrice("");
+    setType("free");
     removeImage();
     onClose();
     window.location.reload();
@@ -265,13 +260,17 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
                           onClick={() => setCategory(cat.id)}
                           className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-all ${
                             active
-                              ? 'border-violet-500/50 bg-violet-500/10 shadow-[0_0_20px_-5px_rgba(124,58,237,0.4)]'
-                              : 'border-white/[0.08] hover:border-white/20 bg-white/[0.02]'
+                              ? "border-violet-500/50 bg-violet-500/10 shadow-[0_0_20px_-5px_rgba(124,58,237,0.4)]"
+                              : "border-white/[0.08] hover:border-white/20 bg-white/[0.02]"
                           }`}
                         >
-                          <Icon className={`h-5 w-5 ${active ? 'text-violet-400' : 'text-muted-foreground'}`} />
-                          <span className={`text-[11px] font-medium ${active ? 'text-foreground' : 'text-muted-foreground'}`}>
-                            {cat.label.split(' ')[0]}
+                          <Icon
+                            className={`h-5 w-5 ${active ? "text-violet-400" : "text-muted-foreground"}`}
+                          />
+                          <span
+                            className={`text-[11px] font-medium ${active ? "text-foreground" : "text-muted-foreground"}`}
+                          >
+                            {cat.label.split(" ")[0]}
                           </span>
                         </button>
                       );
@@ -303,8 +302,8 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
                         onClick={() => setType(t.id)}
                         className={`flex-1 rounded-lg py-2 text-sm font-medium transition-all ${
                           type === t.id
-                            ? 'bg-gradient-to-r from-violet-600 to-violet-500 text-white shadow-lg shadow-violet-500/20'
-                            : 'text-muted-foreground hover:text-foreground'
+                            ? "bg-gradient-to-r from-violet-600 to-violet-500 text-white shadow-lg shadow-violet-500/20"
+                            : "text-muted-foreground hover:text-foreground"
                         }`}
                       >
                         {t.label}
@@ -314,10 +313,10 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
                 </div>
 
                 <AnimatePresence>
-                  {type === 'paid' && (
+                  {type === "paid" && (
                     <motion.div
                       initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
+                      animate={{ opacity: 1, height: "auto" }}
                       exit={{ opacity: 0, height: 0 }}
                       className="overflow-hidden"
                     >
@@ -342,7 +341,11 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
                   <label className="relative flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-white/10 rounded-xl cursor-pointer hover:border-violet-500/50 transition-colors overflow-hidden">
                     {imagePreview ? (
                       <>
-                        <img src={imagePreview} className="w-full h-full object-cover" alt="Preview" />
+                        <img
+                          src={imagePreview}
+                          className="w-full h-full object-cover"
+                          alt="Preview"
+                        />
                         <button
                           type="button"
                           onClick={(e) => {
@@ -358,10 +361,13 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
                       <div className="flex flex-col items-center gap-2 text-muted-foreground">
                         <Upload className="h-6 w-6" />
                         <span className="text-sm">Click to upload image</span>
-                        <span className="text-xs">JPEG, PNG, WebP · Max 5MB</span>
+                        <span className="text-xs">
+                          JPEG, PNG, WebP · Max 5MB
+                        </span>
                       </div>
                     )}
                     <input
+                      ref={fileInputRef}
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       onChange={handleImageChange}
@@ -373,7 +379,11 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
                 {/* Listing slot indicator */}
                 <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
                   <span>Listings used</span>
-                  <span className={listingCount >= MAX ? 'text-red-400' : 'text-violet-400'}>
+                  <span
+                    className={
+                      listingCount >= MAX ? "text-red-400" : "text-violet-400"
+                    }
+                  >
                     {listingCount} / {MAX}
                   </span>
                 </div>
@@ -384,10 +394,13 @@ export function PostListingModal({ open, onClose }: { open: boolean; onClose: ()
                   disabled={loading || isUploading || listingCount >= MAX}
                   className="w-full bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 text-white rounded-xl py-2.5 transition-transform hover:scale-[1.02] shadow-lg shadow-violet-500/20 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                 >
-                  {listingCount >= MAX 
-                    ? `Limit reached (${MAX} max)` 
-                    : isUploading ? 'Uploading & Moderating...' : loading ? 'Posting...' : 'Post Listing'
-                  }
+                  {listingCount >= MAX
+                    ? `Limit reached (${MAX} max)`
+                    : isUploading
+                      ? "Uploading..."
+                      : loading
+                        ? "Posting..."
+                        : "Post Listing"}
                 </Button>
               </form>
             </motion.div>
