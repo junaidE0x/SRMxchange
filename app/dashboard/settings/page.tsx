@@ -1,287 +1,234 @@
-'use client'
+'use client';
 
-import { useEffect, useState } from 'react'
-import { getCurrentUser } from '@/lib/auth'
-import { supabase } from '@/lib/supabase'
-import { DashboardShell } from '@/components/dashboard-shell'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { toast } from 'sonner'
-import { User, Shield } from 'lucide-react'
-import { normalizePhone, formatPhone } from '@/lib/phone'
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { getCurrentUser } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
+import { DashboardShell } from '@/components/dashboard-shell';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { toast } from 'sonner';
+import { User, Shield, ArrowUpRight } from 'lucide-react';
+import { normalizePhone, formatPhone } from '@/lib/phone';
+import { StaggerItem, staggerParent } from '@/components/motion';
 
-const DEPARTMENTS = [
-  'CSE',
-  'ECE',
-  'EEE',
-  'MECH',
-  'CIVIL',
-  'IT',
-  'AIDS',
-  'AIML',
-  'AERO',
-  'AUTO',
-  'BME',
-  'BT',
-  'CHE',
-  'EIE',
-  'MTR',
-  'CTECH',
-  'NWC',
-  'CINTEL',
-  'DSBS',
-  'GEN',
-  'FPE',
-  'NT',
-  'MATHS',
-  'PHY',
-  'CHEM',
-  'ENG',
-  'TAMIL',
-  'COM',
-  'ECO',
-  'CSAF',
-  'PSY',
-  'SOC',
-  'CA',
-  'VISCOM',
-  'JMC',
-  'MBA',
-  'LAW',
-  'MBBS',
-  'BDS',
-  'PHARMACY',
-  'NURSING',
-  'PHYSIOTHERAPY',
-  'OT',
-  'AHS',
-  'PUBLIC_HEALTH',
-  'HOTEL_MGMT'
-];
-const YEARS = ['1', '2', '3', '4', '5', '6']
+const YEARS = ['1', '2', '3', '4', '5', '6'];
 
 export default function SettingsPage() {
-  const [profile, setProfile] = useState<any>(null)
+  const [profile, setProfile] = useState<any>(null);
   const [form, setForm] = useState({
     name: '',
     dept: '',
     year: '',
     phone: '',
-    show_phone: false,
     show_email: false,
     show_reg_no: false,
-  })
-  const [loading, setLoading] = useState(false)
+  });
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     async function load() {
-      const { profile } = await getCurrentUser()
+      const { profile } = await getCurrentUser();
       if (profile) {
-        setProfile(profile)
+        setProfile(profile);
         setForm({
           name: profile.name ?? '',
           dept: profile.dept ?? '',
           year: profile.year ? String(profile.year) : '',
-          phone: formatPhone(profile.phone), // ✅ pretty format for display
-          show_phone: Boolean(profile.show_phone),
+          phone: formatPhone(profile.phone),
           show_email: Boolean(profile.show_email),
           show_reg_no: Boolean(profile.show_reg_no),
-        })
+        });
       }
     }
-    load()
-  }, [])
+    load();
+  }, []);
 
   const handleSave = async () => {
-    const phone = normalizePhone(form.phone)
-    if (phone === null) {
-      toast.error('Enter a valid 10-digit Indian mobile number.')
-      return
+    const phone = normalizePhone(form.phone);
+    if (!phone) {
+      toast.error('A valid 10-digit mobile number is required.');
+      return;
     }
 
-    setLoading(true)
-    // Public fields and private fields live in different tables now
+    setLoading(true);
     const [pub, priv] = await Promise.all([
       supabase.from('profiles')
         .update({ name: form.name, dept: form.dept, year: parseInt(form.year) })
         .eq('id', profile.id),
       supabase.from('profile_private')
         .update({
-          phone: phone || null,
-          show_phone: form.show_phone,
+          phone,
           show_email: form.show_email,
           show_reg_no: form.show_reg_no,
         })
         .eq('id', profile.id),
-    ])
+    ]);
 
     if (pub.error || priv.error) {
-      toast.error('Failed to save changes.')
+      toast.error('Failed to save changes.');
     } else {
-      setForm(p => ({ ...p, phone: formatPhone(phone) }))
-      toast.success('Profile updated!')
+      setForm(p => ({ ...p, phone: formatPhone(phone) }));
+      toast.success('Profile updated!');
     }
-    setLoading(false)
-  }
+    setLoading(false);
+  };
 
   return (
     <DashboardShell activeNav="settings">
-      <h2 className="text-xl font-bold mb-2">Settings</h2>
-      <p className="text-muted-foreground text-sm mb-8">
-        Manage your profile and privacy preferences
-      </p>
+      <div className="mb-9">
+        <h1 className="font-display text-[clamp(2.4rem,5vw,3.5rem)] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink">
+          Settings
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Manage your profile and decide what other students can see.
+        </p>
+      </div>
 
-      <div className="max-w-lg space-y-6">
-
+      <motion.div
+        className="max-w-xl space-y-6"
+        variants={staggerParent}
+        initial="hidden"
+        animate="show"
+      >
         {/* Profile Section */}
-        <div className="p-6 rounded-2xl border border-white/10 bg-white/[0.03] space-y-5">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-8 w-8 rounded-lg bg-violet-500/20 flex items-center justify-center">
-              <User className="h-4 w-4 text-violet-400" />
+        <StaggerItem>
+          <section className="surface space-y-5 p-6 sm:p-7">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[color:var(--tint-books-bg)] text-cobalt">
+                <User strokeWidth={1.5} className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="font-display text-xl font-bold tracking-[-0.025em] text-ink">Profile</h2>
+                <p className="text-xs text-muted-foreground">
+                  Your public information
+                </p>
+              </div>
             </div>
-            <div>
-              <h3 className="font-semibold">Profile</h3>
-              <p className="text-xs text-muted-foreground">
-                Your public information
+
+            <div className="space-y-2">
+              <Label className="text-sm font-semibold text-ink">Display name</Label>
+              <Input value={profile?.name ?? ''} disabled />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-ink">Department</Label>
+                <Input value={profile?.dept ?? ''} disabled />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold text-ink">Year</Label>
+                <Input value={profile?.year ?? ''} disabled />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="settings-phone" className="text-sm font-semibold text-ink">Mobile Number (required)</Label>
+              <Input
+                id="settings-phone"
+                value={form.phone}
+                onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
+                onBlur={() => {
+                  const n = normalizePhone(form.phone);
+                  if (n) setForm(p => ({ ...p, phone: formatPhone(n) }));
+                }}
+                placeholder="+91 98745 43210"
+                inputMode="tel"
+              />
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Shared with another student only when a request between you is accepted. Required so people can contact you.
               </p>
             </div>
-          </div>
 
-          {/* Name */}
-          <div className="space-y-2">
-            <Label>Display Name</Label>
-            <Input
-              value={profile?.name ?? ''}
-              disabled
-              className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
-            />
-          </div>
-
-          {/* Dept + Year */}
-          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Department</Label>
-              <Input
-                value={profile?.dept ?? ''}
-                disabled
-                className="w-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/50"
-              />
+              <Label className="text-sm font-semibold text-ink">Registration number</Label>
+              <Input value={profile?.reg_no ?? ''} disabled />
+              <p className="text-xs text-muted-foreground">
+                You cannot change this.
+              </p>
             </div>
-            <div className="space-y-2">
-              <Label>Year</Label>
-              <Input
-                value={profile?.year ?? ''}
-                disabled
-                className="w-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/50"
-              />
-            </div>
-          </div>
-
-          {/* Phone */}
-          <div className="space-y-2">
-            <Label>WhatsApp Number</Label>
-            <Input
-              value={form.phone}
-              onChange={e => setForm(p => ({ ...p, phone: e.target.value }))}
-              onBlur={() => {
-                // Reformat on blur if the number is valid; leave it alone if not,
-                // so the user can fix a typo instead of losing their input
-                const n = normalizePhone(form.phone)
-                if (n) setForm(p => ({ ...p, phone: formatPhone(n) }))
-              }}
-              placeholder="+91 98745 43210"
-              inputMode="tel"
-              className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
-            />
-            <p className="text-xs text-muted-foreground">
-              Used for contact after a request is accepted.
-              Only shared based on your privacy settings below.
-            </p>
-          </div>
-
-          {/* Reg No — read only */}
-          <div className="space-y-2">
-            <Label>Registration Number</Label>
-            <Input
-              value={profile?.reg_no ?? ''}
-              disabled
-              className="bg-white/[0.03] border-white/10 opacity-50 cursor-not-allowed"
-            />
-            <p className="text-xs text-muted-foreground">
-              Cannot be changed.
-            </p>
-          </div>
-        </div>
+          </section>
+        </StaggerItem>
 
         {/* Privacy Section */}
-        <div className="p-6 rounded-2xl border border-white/10 bg-white/[0.03] space-y-5">
-          <div className="flex items-center gap-3 mb-2">
-            <div className="h-8 w-8 rounded-lg bg-cyan-500/20 flex items-center justify-center">
-              <Shield className="h-4 w-4 text-cyan-400" />
-            </div>
-            <div>
-              <h3 className="font-semibold">Privacy</h3>
-              <p className="text-xs text-muted-foreground">
-                Control what others see about you
-              </p>
-            </div>
-          </div>
-
-          {[
-            {
-              key: 'show_phone',
-              label: 'Show WhatsApp number',
-              description: 'Visible to students whose requests you accept'
-            },
-            {
-              key: 'show_email',
-              label: 'Show SRM email',
-              description: 'Visible on your listing detail page'
-            },
-            {
-              key: 'show_reg_no',
-              label: 'Show registration number',
-              description: 'Visible on your public profile'
-            },
-          ].map(({ key, label, description }) => (
-            <div key={key} className="flex items-center justify-between gap-4">
+        <StaggerItem>
+          <section className="surface space-y-6 p-6 sm:p-7">
+            <div className="flex items-center gap-3.5">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[color:var(--tint-skills-bg)] text-[color:var(--tint-skills-fg)]">
+                <Shield strokeWidth={1.5} className="h-5 w-5" />
+              </span>
               <div>
-                <p className="text-sm font-medium">{label}</p>
-                <p className="text-xs text-muted-foreground">{description}</p>
+                <h2 className="font-display text-xl font-bold tracking-[-0.025em] text-ink">Privacy</h2>
+                <p className="text-xs text-muted-foreground">
+                  Control what others see about you
+                </p>
               </div>
-              <button
-                onClick={() => setForm(p => ({ ...p, [key]: !p[key as keyof typeof p] }))}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  form[key as keyof typeof form]
-                    ? 'bg-violet-600'
-                    : 'bg-white/10'
-                }`}
-              >
-                <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                  form[key as keyof typeof form]
-                    ? 'translate-x-6'
-                    : 'translate-x-1'
-                }`} />
-              </button>
             </div>
-          ))}
 
-          <p className="text-xs text-muted-foreground pt-2 border-t border-white/10">
-            Your contact details are never shared publicly.
-            They are only revealed to the other party
-            after both sides agree to connect.
-          </p>
-        </div>
+            <div className="space-y-5">
+              {[
+                {
+                  key: 'show_email',
+                  label: 'Show SRM email',
+                  description: 'Visible on your listing detail page'
+                },
+                {
+                  key: 'show_reg_no',
+                  label: 'Show registration number',
+                  description: 'Visible on your public profile'
+                },
+              ].map(({ key, label, description }) => {
+                const on = Boolean(form[key as keyof typeof form]);
+                return (
+                  <div key={key} className="flex items-center justify-between gap-5">
+                    <div>
+                      <p className="text-sm font-semibold text-ink">{label}</p>
+                      <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={label}
+                      onClick={() => setForm(p => ({ ...p, [key]: !p[key as keyof typeof p] }))}
+                      className={`no-raise relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors duration-500 ease-spring ${
+                        on ? 'bg-cobalt' : 'bg-ink/15'
+                      }`}
+                    >
+                      <motion.span
+                        animate={{ x: on ? 24 : 4 }}
+                        transition={{ type: 'spring', stiffness: 620, damping: 34, mass: 0.6 }}
+                        className="inline-block h-5 w-5 rounded-full bg-paper shadow-[0_4px_10px_-4px_rgba(14,22,38,0.5)]"
+                      />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
 
-        <Button
-          onClick={handleSave}
-          disabled={loading}
-          className="w-full bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 text-white rounded-xl py-3 shadow-lg shadow-violet-500/20"
-        >
-          {loading ? 'Saving...' : 'Save Changes'}
-        </Button>
-      </div>
+            <p className="border-t border-ink/5 pt-5 text-xs leading-relaxed text-muted-foreground">
+              Your mobile number is never shown publicly. It is shared only
+              when a request between you and another student is accepted. Your
+              email and registration number are shared only if you turn them on.
+            </p>
+          </section>
+        </StaggerItem>
+
+        <StaggerItem>
+          <Button
+            onClick={handleSave}
+            disabled={loading}
+            size="lg"
+            className="group h-[3.25rem] w-full justify-between pl-7 pr-2.5 text-base"
+          >
+            {loading ? 'Saving...' : 'Save changes'}
+            <span className="pill-arrow">
+              <ArrowUpRight strokeWidth={1.5} className="h-4 w-4" />
+            </span>
+          </Button>
+        </StaggerItem>
+      </motion.div>
     </DashboardShell>
-  )
+  );
 }

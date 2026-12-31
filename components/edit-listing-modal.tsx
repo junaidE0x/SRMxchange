@@ -6,6 +6,7 @@ import { getCurrentUser } from '@/lib/auth'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Modal } from '@/components/modal'
 import { toast } from 'sonner'
 import { X } from 'lucide-react'
 
@@ -21,7 +22,6 @@ interface Props {
 }
 
 export function EditListingModal({ listing, onClose, onSaved }: Props) {
-  // Pre-fill the form with the listing's current values
   const [form, setForm] = useState({
     title: listing.title ?? '',
     category: listing.category ?? CATEGORIES[0],
@@ -55,88 +55,85 @@ export function EditListingModal({ listing, onClose, onSaved }: Props) {
     }
 
     toast.success('Listing updated!')
-    onSaved({ ...listing, ...data }) // merge so joined fields like profiles/image_url survive
+    onSaved({ ...listing, ...data })
     setSaving(false)
     onClose()
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
-      onClick={onClose} // clicking the backdrop closes the modal
-    >
-      <form
-        onSubmit={handleSave}
-        onClick={e => e.stopPropagation()} // clicks inside shouldn't close it
-        className="glass-strong rounded-3xl p-6 w-full max-w-md space-y-4 max-h-[90vh] overflow-y-auto"
-      >
+    <Modal open onClose={onClose} label="Edit listing" className="max-w-md">
+      <form onSubmit={handleSave} className="space-y-5 p-6 sm:p-7">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold">Edit listing</h3>
-          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground">
-            <X className="h-5 w-5" />
+          <h3 className="font-display text-2xl font-extrabold tracking-[-0.035em] text-ink">
+            Edit listing
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="no-raise grid h-10 w-10 place-items-center rounded-full bg-paper-2 text-ink transition-all duration-500 ease-spring hover:rotate-90 hover:bg-paper-2"
+          >
+            <X strokeWidth={1.5} className="h-4 w-4" />
           </button>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="edit-title">Title</Label>
+          <Label htmlFor="edit-title" className="text-sm font-semibold text-ink">Title</Label>
           <Input
             id="edit-title"
             value={form.title}
             onChange={e => setForm(p => ({ ...p, title: e.target.value }))}
             maxLength={100}
             required
-            className="bg-white/[0.03] border-white/10"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="edit-category">Category</Label>
+          <Label htmlFor="edit-category" className="text-sm font-semibold text-ink">Category</Label>
           <select
             id="edit-category"
             value={form.category}
             onChange={e => setForm(p => ({ ...p, category: e.target.value }))}
-            className="w-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-sm"
+            className="field h-11"
           >
             {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="edit-description">Description</Label>
+          <Label htmlFor="edit-description" className="text-sm font-semibold text-ink">Description</Label>
           <textarea
             id="edit-description"
             value={form.description}
             onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
             maxLength={1000}
             rows={3}
-            className="w-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-sm"
+            className="field"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2">
-            <Label htmlFor="edit-type">Type</Label>
+            <Label htmlFor="edit-type" className="text-sm font-semibold text-ink">Type</Label>
             <select
               id="edit-type"
               value={form.type}
               onChange={e => setForm(p => ({ ...p, type: e.target.value }))}
-              className="w-full rounded-md border border-white/10 bg-white/[0.03] px-3 py-2 text-sm capitalize"
+              className="field h-11 capitalize"
             >
               {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
 
-          {/* Price only appears for paid listings */}
           {form.type === 'paid' && (
             <div className="space-y-2">
-              <Label htmlFor="edit-price">Price (₹)</Label>
+              <Label htmlFor="edit-price" className="text-sm font-semibold text-ink">Price (₹)</Label>
               <Input
                 id="edit-price"
                 type="number"
                 min="1"
                 value={form.price}
                 onChange={e => setForm(p => ({ ...p, price: e.target.value }))}
-                className="bg-white/[0.03] border-white/10"
               />
             </div>
           )}
@@ -145,11 +142,11 @@ export function EditListingModal({ listing, onClose, onSaved }: Props) {
         <Button
           type="submit"
           disabled={saving}
-          className="w-full bg-gradient-to-r from-violet-600 to-violet-500 text-white rounded-xl"
+          className="h-12 w-full"
         >
-          {saving ? 'Saving...' : 'Save Changes'}
+          {saving ? 'Saving...' : 'Save changes'}
         </Button>
       </form>
-    </div>
+    </Modal>
   )
 }

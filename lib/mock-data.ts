@@ -79,10 +79,10 @@ export const categoryGradientMap: Record<CategoryId, string> = {
 };
 
 export const students: Student[] = [
-  { id: 's1', name: 'Aarav Sharma', regNo: 'RA2211003010123', dept: 'CSE', year: 3, avatarGradient: 'from-violet-500 to-purple-600' },
+  { id: 's1', name: 'Aarav Sharma', regNo: 'RA2211003010123', dept: 'CSE', year: 2, avatarGradient: 'from-violet-500 to-purple-600' },
   { id: 's2', name: 'Priya Venkatesh', regNo: 'RA2211003010456', dept: 'ECE', year: 3, avatarGradient: 'from-cyan-500 to-blue-600' },
   { id: 's3', name: 'Rohan Gupta', regNo: 'RA2211003010789', dept: 'MECH', year: 2, avatarGradient: 'from-emerald-500 to-teal-600' },
-  { id: 's4', name: 'Sneha Reddy', regNo: 'RA2211003010234', dept: 'IT', year: 4, avatarGradient: 'from-amber-500 to-orange-600' },
+  { id: 's4', name: 'Sneha Reddy', regNo: 'RA2211003010234', dept: 'NWC', year: 4, avatarGradient: 'from-amber-500 to-orange-600' },
   { id: 's5', name: 'Karthik Nair', regNo: 'RA2211003010567', dept: 'AIDS', year: 2, avatarGradient: 'from-pink-500 to-rose-600' },
   { id: 's6', name: 'Ananya Iyer', regNo: 'RA2211003010890', dept: 'AIML', year: 3, avatarGradient: 'from-indigo-500 to-violet-600' },
   { id: 's7', name: 'Vikram Singh', regNo: 'RA2211003010345', dept: 'CSE', year: 4, avatarGradient: 'from-violet-500 to-cyan-500' },
@@ -94,7 +94,7 @@ export const currentUser: Student = students[0];
 export const listings: Listing[] = [
   {
     id: '1',
-    title: 'Calculus by Thomas — 3rd Sem',
+    title: 'Calculus Notes — 2nd Sem',
     category: 'books',
     description: 'Thomas\' Calculus, 14th edition. Barely used, no annotations. Covers the full M3 syllabus for 3rd semester. Great condition — picked up from the book fair last semester.',
     type: 'exchange',
@@ -127,9 +127,9 @@ export const listings: Listing[] = [
   },
   {
     id: '4',
-    title: 'Riviera Fest Ticket — Day 2 Pass',
+    title: 'AARUSH — 5 Day Pass',
     category: 'tickets',
-    description: 'Riviera 2026 Day 2 pass — covers the main stage concert + food court access. Can\'t attend due to internship interview clash. Transferring at face value.',
+    description: 'AARUSH 5 Day Pass — covers the main stage concert + offsatge activities. Can\'t attend due to internship interview clash. Transferring at face value.',
     type: 'paid',
     price: 300,
     student: students[3],

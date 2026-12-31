@@ -10,12 +10,12 @@ import { ListingCard } from '@/components/listing-card';
 import { PostListingModal } from '@/components/post-listing-modal';
 import { EditListingModal } from '@/components/edit-listing-modal';
 import { DashboardShell } from '@/components/dashboard-shell';
-import { PageTransition } from '@/components/page-transition';
 import { useSearch } from '@/components/search-context';
+import { Reveal } from '@/components/motion';
 import { toast } from 'sonner';
 
 export default function MyListingsPage() {
-  const { query } = useSearch(); // ✅ shared search
+  const { query } = useSearch();
   const [listings, setListings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -59,7 +59,6 @@ export default function MyListingsPage() {
     if (listing) setEditing(listing);
   };
 
-  // ✅ filter against shared query
   const q = query.trim().toLowerCase();
   const visibleListings = listings.filter(
     (l) =>
@@ -70,75 +69,84 @@ export default function MyListingsPage() {
   );
 
   return (
-    <PageTransition>
-      <DashboardShell activeNav="listings">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold">My Listings</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              {loading
-                ? 'Loading your listings...'
-                : `${visibleListings.length} ${visibleListings.length === 1 ? 'listing' : 'listings'}`}
-            </p>
-          </div>
+    <DashboardShell activeNav="listings">
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-[clamp(2.4rem,5vw,3.5rem)] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink">
+            My listings
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {loading
+              ? 'Loading your listings...'
+              : `${visibleListings.length} ${visibleListings.length === 1 ? 'listing' : 'listings'}`}
+          </p>
+        </div>
+        <Reveal delay={0.1} y={14} className="shrink-0 self-start sm:self-auto">
           <Button
             onClick={() => setModalOpen(true)}
-            className="btn-press bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 text-white rounded-xl shadow-lg shadow-violet-500/20 transition-transform hover:scale-105"
+            className="h-12 pl-5 pr-5 text-sm"
           >
-            <Plus className="h-4 w-4 mr-1.5" /> New Listing
+            <Plus strokeWidth={1.75} className="h-4 w-4" /> New listing
           </Button>
+        </Reveal>
+      </div>
+
+      {loading ? (
+        <div className="surface px-6 py-20 text-center text-muted-foreground">
+          Loading listings...
         </div>
-
-        {loading ? (
-          <div className="text-center py-20">
-            <p className="text-muted-foreground animate-pulse">Loading listings...</p>
-          </div>
-        ) : visibleListings.length > 0 ? (
-          <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            <AnimatePresence>
-              {visibleListings.map((listing, i) => (
-                <div key={listing.id} className="relative group">
-                  <ListingCard
-                    listing={listing}
-                    index={i}
-                    variant="owned"
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                    exitAnimation
-                  />
-                </div>
-              ))}
-            </AnimatePresence>
-          </motion.div>
-        ) : (
-          <div className="text-center py-20">
-            <Package className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
-            <p className="text-muted-foreground">
-              {q
-                ? 'No listings match your search.'
-                : "You haven't posted any listings yet."}
-            </p>
-            {!q && (
-              <Button
-                onClick={() => setModalOpen(true)}
-                className="mt-4 btn-press bg-gradient-to-r from-violet-600 to-violet-500 text-white rounded-xl"
-              >
-                <Plus className="h-4 w-4 mr-1.5" /> Post your first listing
+      ) : visibleListings.length > 0 ? (
+        <motion.div
+          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.055 } } }}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3"
+        >
+          <AnimatePresence mode="popLayout">
+            {visibleListings.map((listing, i) => (
+              <ListingCard
+                key={listing.id}
+                listing={listing}
+                index={i}
+                variant="owned"
+                exitAnimation
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+              />
+            ))}
+          </AnimatePresence>
+        </motion.div>
+      ) : (
+        <Reveal className="surface px-6 py-20 text-center">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-paper-2 text-muted-foreground">
+            <Package strokeWidth={1.5} className="h-6 w-6" />
+          </span>
+          <p className="mt-4 font-display text-xl font-bold tracking-[-0.02em] text-ink">
+            {q ? 'No listings match your search.' : 'No listings yet.'}
+          </p>
+          {!q && (
+            <>
+              <p className="mx-auto mt-2 max-w-xs text-sm text-muted-foreground">
+                Have a spare textbook or lab kit? List it and someone on campus
+                can use it.
+              </p>
+              <Button onClick={() => setModalOpen(true)} className="mt-6 h-12 px-6">
+                <Plus strokeWidth={1.75} className="h-4 w-4" /> Post your first listing
               </Button>
-            )}
-          </div>
-        )}
+            </>
+          )}
+        </Reveal>
+      )}
 
-        <PostListingModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      <PostListingModal open={modalOpen} onClose={() => setModalOpen(false)} />
 
-        {editing && (
-          <EditListingModal
-            listing={editing}
-            onClose={() => setEditing(null)}
-            onSaved={handleSaved}
-          />
-        )}
-      </DashboardShell>
-    </PageTransition>
+      {editing && (
+        <EditListingModal
+          listing={editing}
+          onClose={() => setEditing(null)}
+          onSaved={handleSaved}
+        />
+      )}
+    </DashboardShell>
   );
 }

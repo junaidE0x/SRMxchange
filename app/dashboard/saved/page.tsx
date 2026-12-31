@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/lib/supabase';
 import { getCurrentUser } from '@/lib/auth';
 import { getSavedListings } from '@/lib/listings';
@@ -12,6 +13,7 @@ import { toast } from 'sonner';
 import { Bookmark } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { Reveal } from '@/components/motion';
 
 function unwrapListing(row: any) {
   const nested = row?.listings ?? row?.listing;
@@ -21,7 +23,7 @@ function unwrapListing(row: any) {
 
 export default function SavedPage() {
   const router = useRouter();
-  const { query } = useSearch(); // ✅ shared search
+  const { query } = useSearch();
   const [saved, setSaved] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -66,20 +68,22 @@ export default function SavedPage() {
     .map((s) => ({ ...s, listings: unwrapListing(s) }))
     .filter((s) => s && s.listings);
 
-  // ✅ filter the unwrapped list — matches title and seller name
   const q = query.trim().toLowerCase();
   const visibleSaved = validSaved.filter(
     (s) =>
       !q ||
       s.listings?.title?.toLowerCase().includes(q) ||
-      s.listings?.profiles?.name?.toLowerCase().includes(q)
+      s.listings?.profiles?.name?.toLowerCase().includes(q) ||
+      s.listings?.student?.name?.toLowerCase().includes(q)
   );
 
   return (
     <DashboardShell activeNav="saved">
-      <div className="mb-6">
-        <h2 className="text-xl font-bold">Saved Listings</h2>
-        <p className="text-sm text-muted-foreground mt-1">
+      <div className="mb-8">
+        <h1 className="font-display text-[clamp(2.4rem,5vw,3.5rem)] font-extrabold leading-[0.95] tracking-[-0.045em] text-ink">
+          Saved
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
           {loading
             ? 'Loading saved listings...'
             : q
@@ -89,46 +93,50 @@ export default function SavedPage() {
       </div>
 
       {loading ? (
-        <div className="text-center py-20">
-          <p className="text-muted-foreground animate-pulse">Loading saved listings...</p>
+        <div className="surface px-6 py-20 text-center text-muted-foreground">
+          Loading saved listings...
         </div>
       ) : validSaved.length === 0 ? (
-        <div className="text-center py-20 glass rounded-2xl p-8 max-w-md mx-auto">
-          <Bookmark className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
-          <p className="text-foreground font-medium">Nothing saved yet</p>
-          <p className="text-xs text-muted-foreground mt-1 mb-4">
-            Tap the bookmark icon on any listing to save it here for quick access.
+        <Reveal className="surface mx-auto max-w-md px-6 py-16 text-center">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-paper-2 text-muted-foreground">
+            <Bookmark strokeWidth={1.5} className="h-6 w-6" />
+          </span>
+          <p className="mt-4 font-display text-xl font-bold tracking-[-0.02em] text-ink">
+            Nothing saved yet
+          </p>
+          <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+            Tap the bookmark icon on any listing to keep it here for later.
           </p>
           <Link href="/dashboard">
-            <Button className="bg-gradient-to-r from-violet-600 to-violet-500 text-white rounded-xl">
-              Explore Listings
-            </Button>
+            <Button className="mt-6 h-11 px-6">Explore listings</Button>
           </Link>
-        </div>
+        </Reveal>
       ) : visibleSaved.length === 0 ? (
-        // has saved items, but none match the search
-        <div className="text-center py-20">
-          <Bookmark className="h-10 w-10 text-muted-foreground mx-auto mb-3 opacity-50" />
-          <p className="text-muted-foreground">No saved listings match your search.</p>
+        <div className="surface px-6 py-20 text-center">
+          <p className="font-display text-xl font-bold tracking-[-0.02em] text-ink">
+            No saved listings match your search.
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-          {visibleSaved.map((s) => (
-            <div key={s.id} className="relative group">
+        <motion.div
+          variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3"
+        >
+          <AnimatePresence mode="popLayout">
+            {visibleSaved.map((s, i) => (
               <ListingCard
+                key={s.id}
                 listing={s.listings}
+                index={i}
                 variant="saved"
+                exitAnimation
                 onUnsave={() => unsave(s.id)}
               />
-              <button
-                onClick={() => unsave(s.id)}
-                className="absolute top-3 right-3 z-20 text-xs text-red-400 hover:text-red-300 bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-lg border border-red-500/30 backdrop-blur-md transition-colors"
-              >
-                Unsave
-              </button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </AnimatePresence>
+        </motion.div>
       )}
     </DashboardShell>
   );

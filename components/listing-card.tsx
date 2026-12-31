@@ -1,25 +1,23 @@
 'use client';
 
-import { useRef, useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Badge } from '@/components/ui/badge';
-import { Bookmark, Pencil, Trash2 } from 'lucide-react';
-import { categories, categoryGlowMap } from '@/lib/mock-data';
-import type { Listing } from '@/lib/mock-data';
+import { motion } from 'framer-motion';
+import { Bookmark, Pencil, Trash2, ArrowUpRight } from 'lucide-react';
+import { categories } from '@/lib/mock-data';
 import { toggleSaved } from '@/lib/listings';
 import { getCurrentUser } from '@/lib/auth';
 import { toast } from 'sonner';
-
 import { getCardImage } from '@/lib/images';
+import { cardVariants } from '@/components/motion';
 
-const categoryBadgeColors: Record<string, string> = {
-  books: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
-  electronics: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
-  notes: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-  skills: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  tickets: 'bg-pink-500/15 text-pink-300 border-pink-500/30',
-  giveaways: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+const categoryTint: Record<string, { bg: string; fg: string }> = {
+  books: { bg: 'var(--tint-books-bg)', fg: 'var(--tint-books-fg)' },
+  electronics: { bg: 'var(--tint-electronics-bg)', fg: 'var(--tint-electronics-fg)' },
+  notes: { bg: 'var(--tint-notes-bg)', fg: 'var(--tint-notes-fg)' },
+  skills: { bg: 'var(--tint-skills-bg)', fg: 'var(--tint-skills-fg)' },
+  tickets: { bg: 'var(--tint-tickets-bg)', fg: 'var(--tint-tickets-fg)' },
+  giveaways: { bg: 'var(--tint-giveaways-bg)', fg: 'var(--tint-giveaways-fg)' },
 };
 
 const typeLabels: Record<string, string> = {
@@ -52,8 +50,7 @@ export function ListingCard({
   exitAnimation = false,
 }: ListingCardProps): React.ReactElement {
   const cat = categories.find((c) => c.id === listing.category);
-  const glow = (categoryGlowMap as any)?.[listing.category] || 'rgba(124, 58, 237, 0.3)';
-  const cardRef = useRef<HTMLDivElement>(null);
+  const tint = categoryTint[listing.category] ?? categoryTint.books;
   const [isSaved, setIsSaved] = useState<boolean>(
     Boolean(initialIsSaved !== undefined ? initialIsSaved : (listing.isSaved || variant === 'saved'))
   );
@@ -63,14 +60,31 @@ export function ListingCard({
       setIsSaved(initialIsSaved);
     }
   }, [initialIsSaved]);
-  
+
   const student = listing.student || listing.profiles || {};
   const studentName = student.name || 'SRM Student';
   const studentDept = student.dept || '';
   const studentYear = student.year || '';
-  const avatarGradient = student.avatarGradient || 'from-violet-500 to-cyan-400';
-  const initials = studentName.split(' ').filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'S';
-  const gradient = listing.gradient || 'from-violet-600 via-purple-700 to-indigo-800';
+  const initials =
+    studentName
+      .split(' ')
+      .filter(Boolean)
+      .map((n: string) => n[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'S';
+
+  const yearLabel = studentYear
+    ? `${studentYear}${['1', 1].includes(studentYear) ? 'st' : ['2', 2].includes(studentYear) ? 'nd' : ['3', 3].includes(studentYear) ? 'rd' : 'th'} year`
+    : '';
+  const meta = [studentDept, yearLabel].filter(Boolean).join(', ');
+
+  const imageSrc = listing.image_url ? getCardImage(listing.image_url) : undefined;
+  const priceLabel =
+    listing.type === 'paid' && listing.price
+      ? `₹${listing.price}`
+      : typeLabels[listing.type] || listing.type;
+
   const handleSave = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -95,145 +109,151 @@ export function ListingCard({
   };
 
   const inner = (
-    <div
-      ref={cardRef}
-      className="group glass card-shimmer rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 cursor-pointer"
-      style={{ ['--glow' as string]: glow }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.boxShadow = `0 8px 40px -8px ${glow}`;
-        e.currentTarget.style.borderColor = glow.replace('0.3', '0.5');
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.boxShadow = '';
-        e.currentTarget.style.borderColor = '';
-      }}
-    >
-      <div className="relative h-40 flex items-center justify-center overflow-hidden">
-        {/* Image or Placeholder */}
-        {listing.image_url ? (
-          <img
-            src={(listing.image_url)}
-            alt={listing.title}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className={`w-full h-full bg-gradient-to-br ${gradient} flex items-center justify-center`}>
-            <span className="text-6xl font-black text-white/20">
-              {listing.title?.charAt(0).toUpperCase()}
-            </span>
-          </div>
-        )}
-        
-        {/* Overlay gradient for better text readability */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
-        
-        {/* Category Badge */}
-        <div className="absolute top-3 left-3">
-          <Badge variant="outline" className={`${categoryBadgeColors[listing.category] || 'bg-violet-500/15 text-violet-300 border-violet-500/30'} border backdrop-blur-md text-xs`}>
-            {cat?.label || listing.category}
-          </Badge>
-        </div>
-        
-        {/* Type Badge */}
-        <div className="absolute top-3 right-12">
-          <Badge variant="outline" className="bg-black/40 text-white border-white/20 backdrop-blur-md text-xs">
-            {typeLabels[listing.type] || listing.type}
-            {listing.type === 'paid' && listing.price && ` · ₹${listing.price}`}
-          </Badge>
-        </div>
-
-        {/* Save button for default cards */}
-        {variant === 'default' && (
-          <button
-            type="button"
-            onClick={handleSave}
-            aria-label="Save listing"
-            className="absolute top-2.5 right-2.5 z-20 p-1.5 rounded-lg bg-black/50 hover:bg-black/80 border border-white/10 transition-colors btn-press"
+    <div className="group block">
+      <div className="bezel card-shimmer transition-transform duration-700 ease-spring group-hover:-translate-y-1.5">
+        <div className="bezel-core overflow-hidden">
+          <div
+            className="relative aspect-[4/3] overflow-hidden"
+            style={{ backgroundColor: tint.bg }}
           >
-            <Bookmark className={`h-4 w-4 transition-colors ${isSaved ? 'text-violet-400 fill-violet-400' : 'text-white'}`} />
-          </button>
-        )}
-
-        {/* Action buttons overlay for owned/saved variants */}
-        {variant !== 'default' && (
-          <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-            {variant === 'owned' && (
+            {imageSrc ? (
+              <img
+                src={imageSrc}
+                alt={listing.title}
+                className="h-full w-full object-cover transition-transform duration-700 ease-spring group-hover:scale-[1.04]"
+              />
+            ) : (
               <>
-                <button
-                  onClick={(e) => { e.preventDefault(); onEdit?.(listing.id); }}
-                  className="h-9 w-9 rounded-full glass-strong flex items-center justify-center hover:scale-110 btn-press transition-transform"
+                <span
+                  className="absolute inset-0 grid place-items-center font-display text-[6.5rem] font-extrabold leading-none opacity-[0.22] transition-transform duration-700 ease-spring group-hover:scale-[1.06]"
+                  style={{ color: tint.fg }}
                 >
-                  <Pencil className="h-4 w-4 text-white" />
-                </button>
-                <button
-                  onClick={(e) => { e.preventDefault(); onDelete?.(listing.id); }}
-                  className="h-9 w-9 rounded-full glass-strong flex items-center justify-center hover:scale-110 btn-press transition-transform"
-                >
-                  <Trash2 className="h-4 w-4 text-red-400" />
-                </button>
+                  {listing.title?.charAt(0).toUpperCase()}
+                </span>
+                <span
+                  className="absolute bottom-4 left-4 h-10 w-10 rounded-full transition-transform duration-700 ease-spring group-hover:scale-125"
+                  style={{ backgroundColor: tint.fg, opacity: 0.14 }}
+                />
               </>
             )}
-            {variant === 'saved' && (
+
+            {/* Category label */}
+            <div className="absolute left-3 top-3">
+              <span className="tag bg-paper/90 text-ink shadow-[0_6px_16px_-8px_rgba(14,22,38,0.4)]">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: tint.fg }}
+                />
+                {cat?.label || listing.category}
+              </span>
+            </div>
+
+            {/* Price / type label */}
+            <div className="absolute bottom-3 left-3">
+              <span className="inline-flex h-8 items-center rounded-full bg-paper/95 px-3 font-display text-sm font-bold tracking-tight text-ink shadow-[0_8px_18px_-10px_rgba(14,22,38,0.5)]">
+                {priceLabel}
+              </span>
+            </div>
+
+            {/* Save button for default cards */}
+            {variant === 'default' && (
               <button
-                onClick={(e) => { e.preventDefault(); onUnsave?.(listing.id); }}
-                className="h-9 w-9 rounded-full glass-strong flex items-center justify-center hover:scale-110 btn-press transition-transform"
+                type="button"
+                onClick={handleSave}
+                aria-label={isSaved ? 'Remove from saved' : 'Save listing'}
+                aria-pressed={isSaved}
+                className="no-raise absolute right-3 top-3 z-20 grid h-9 w-9 place-items-center rounded-full bg-paper/90 text-ink shadow-[0_8px_18px_-10px_rgba(14,22,38,0.5)] transition-transform duration-500 ease-spring hover:scale-105 active:scale-90"
               >
-                <Bookmark className="h-4 w-4 text-violet-400 fill-violet-400" />
+                <motion.span
+                  key={isSaved ? 'on' : 'off'}
+                  initial={{ scale: 0.55, y: -2 }}
+                  animate={{ scale: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 18, mass: 0.5 }}
+                  className="grid place-items-center"
+                >
+                  <Bookmark
+                    strokeWidth={1.5}
+                    className={`h-4 w-4 transition-colors duration-300 ${isSaved ? 'fill-cobalt text-cobalt' : ''}`}
+                  />
+                </motion.span>
               </button>
             )}
-          </div>
-        )}
-      </div>
-      
-      <div className="p-4">
-        <h3 className="font-semibold text-sm text-foreground truncate group-hover:text-violet-300 transition-colors">
-          {listing.title}
-        </h3>
-        <div className="mt-3 flex items-center gap-2">
-          <div className={`h-7 w-7 rounded-full bg-gradient-to-br ${avatarGradient} flex items-center justify-center text-[10px] font-bold text-white shrink-0`}>
-            {initials}
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
-            <span className="truncate">{studentName}</span>
-            {studentDept && (
-              <>
-                <span className="text-muted-foreground/50">·</span>
-                <span className="shrink-0">{studentDept}</span>
-              </>
+
+            {/* Actions for owned / saved variants */}
+            {variant !== 'default' && (
+              <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
+                {variant === 'owned' && (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Edit listing"
+                      onClick={(e) => { e.preventDefault(); onEdit?.(listing.id); }}
+                      className="no-raise grid h-9 w-9 place-items-center rounded-full bg-paper/90 text-ink shadow-[0_8px_18px_-10px_rgba(14,22,38,0.5)] transition-transform duration-500 ease-spring hover:scale-105 active:scale-90"
+                    >
+                      <Pencil strokeWidth={1.5} className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Delete listing"
+                      onClick={(e) => { e.preventDefault(); onDelete?.(listing.id); }}
+                      className="no-raise grid h-9 w-9 place-items-center rounded-full bg-paper/90 text-red-600 shadow-[0_8px_18px_-10px_rgba(14,22,38,0.5)] transition-transform duration-500 ease-spring hover:scale-105 active:scale-90"
+                    >
+                      <Trash2 strokeWidth={1.5} className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
+                {variant === 'saved' && (
+                  <button
+                    type="button"
+                    aria-label="Remove from saved"
+                    onClick={(e) => { e.preventDefault(); onUnsave?.(listing.id); }}
+                    className="no-raise grid h-9 w-9 place-items-center rounded-full bg-paper/90 text-cobalt shadow-[0_8px_18px_-10px_rgba(14,22,38,0.5)] transition-transform duration-500 ease-spring hover:scale-105 active:scale-90"
+                  >
+                    <Bookmark strokeWidth={1.5} className="h-4 w-4 fill-cobalt" />
+                  </button>
+                )}
+              </div>
             )}
-            {studentYear && (
-              <>
-                <span className="text-muted-foreground/50 shrink-0">·</span>
-                <span className="shrink-0">{studentYear}yr</span>
-              </>
-            )}
+          </div>
+
+          <div className="p-4 sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="truncate font-display text-[1.05rem] font-bold leading-snug tracking-[-0.02em] text-ink">
+                {listing.title}
+              </h3>
+              <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink/[0.05] text-ink transition-all duration-500 ease-spring group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:bg-solid group-hover:text-white">
+                <ArrowUpRight strokeWidth={1.5} className="h-3.5 w-3.5" />
+              </span>
+            </div>
+
+            <div className="mt-4 flex items-center gap-2.5">
+              <span
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[0.65rem] font-bold"
+                style={{ backgroundColor: tint.bg, color: tint.fg }}
+              >
+                {initials}
+              </span>
+              <div className="min-w-0 text-xs leading-tight text-muted-foreground">
+                <p className="truncate font-semibold text-ink">{studentName}</p>
+                {meta && <p className="mt-0.5 truncate">{meta}</p>}
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 
-  if (exitAnimation) {
-    return (
-      <motion.div
-        layout
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.2 } }}
-        transition={{ duration: 0.35, delay: index * 0.05, ease: [0.22, 1, 0.36, 1] }}
-      >
-        {variant === 'default' ? <Link href={`/listing/${listing.id}`}>{inner}</Link> : inner}
-      </motion.div>
-    );
-  }
-
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: index * 0.06, ease: [0.22, 1, 0.36, 1] }}
+      layout={exitAnimation}
+      variants={cardVariants}
+      custom={index}
+      className="h-full"
     >
-      {variant === 'default' ? <Link href={`/listing/${listing.id}`}>{inner}</Link> : inner}
+      <Link href={`/listing/${listing.id}`} className="block h-full">
+        {inner}
+      </Link>
     </motion.div>
   );
 }

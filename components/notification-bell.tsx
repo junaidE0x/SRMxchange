@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Bell, Package, MessageCircle, Info } from 'lucide-react';
@@ -20,6 +20,8 @@ interface AppNotification {
   href?: string;
 }
 
+const SPRING: any = [0.32, 0.72, 0, 1];
+
 const iconMap = {
   request: MessageCircle,
   listing: Package,
@@ -27,9 +29,9 @@ const iconMap = {
 };
 
 const colorMap = {
-  request: 'text-violet-400 bg-violet-500/10',
-  listing: 'text-cyan-400 bg-cyan-500/10',
-  system: 'text-amber-400 bg-amber-500/10',
+  request: 'text-cobalt bg-[color:var(--tint-books-bg)]',
+  listing: 'text-[color:var(--tint-electronics-fg)] bg-[color:var(--tint-electronics-bg)]',
+  system: 'text-[color:var(--tint-notes-fg)] bg-[color:var(--tint-notes-bg)]',
 };
 
 function readKey(userId: string) {
@@ -239,12 +241,9 @@ export function NotificationBell() {
     };
   }, []);
 
-  // ✅ Fixed: using pointerdown in the capture phase
   useEffect(() => {
     if (!open) return;
 
-    // pointerdown (not mousedown) because Radix menus suppress the mousedown
-    // that follows their own pointerdown, which left this panel open
     const onPointerDown = (e: PointerEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
@@ -254,7 +253,6 @@ export function NotificationBell() {
       if (e.key === 'Escape') setOpen(false);
     };
 
-    // `true` = capture phase, so it runs even if another component stops the event
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('keydown', onKeyDown);
     return () => {
@@ -290,13 +288,13 @@ export function NotificationBell() {
           setOpen((v) => !v);
           if (userId) loadNotifications(userId);
         }}
-        className="relative h-10 w-10 rounded-full glass hover:border-white/20 flex items-center justify-center btn-press transition-all"
+        aria-label="Notifications"
+        className="no-raise group grid h-11 w-11 place-items-center rounded-full bg-paper/80 ring-1 ring-ink/5 transition-all duration-500 ease-spring hover:bg-paper hover:ring-cobalt/40 hover:shadow-[0_10px_24px_-14px_rgba(38,56,232,0.8)] active:scale-95"
       >
-        <Bell className="h-4 w-4 text-muted-foreground" />
+        <Bell strokeWidth={1.5} className="h-4 w-4 text-ink transition-colors duration-300 group-hover:text-cobalt" />
         {unread > 0 && (
-          <span className="absolute top-1.5 right-1.5 flex">
-            <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-notification-pulse" />
-            <span className="absolute inline-flex h-2.5 w-2.5 rounded-full bg-red-500 opacity-75 animate-ping" />
+          <span className="absolute right-2.5 top-2.5 flex">
+            <span className="animate-pulse-dot h-2.5 w-2.5 rounded-full bg-cobalt" />
           </span>
         )}
       </button>
@@ -304,29 +302,30 @@ export function NotificationBell() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.95 }}
+            initial={{ opacity: 0, y: 10, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.95 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            // Solid background prevents page content from bleeding through
-            className="absolute right-0 mt-2 w-80 rounded-xl border border-white/10 bg-[#111118] shadow-2xl overflow-hidden z-50"
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ duration: 0.35, ease: SPRING }}
+            className="absolute right-0 z-50 mt-3 w-[20rem] overflow-hidden rounded-[1.75rem] bg-paper shadow-float ring-1 ring-ink/5 sm:w-80"
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06]">
-              <span className="text-sm font-semibold">Notifications</span>
+            <div className="flex items-center justify-between border-b border-ink/5 px-5 py-4">
+              <span className="font-display text-base font-bold tracking-[-0.02em] text-ink">
+                Notifications
+              </span>
               {unread > 0 && (
                 <button
                   onClick={markAllRead}
-                  className="text-xs text-violet-400 hover:text-violet-300 transition-colors"
+                  className="no-raise text-xs font-semibold text-cobalt transition-colors hover:text-cobalt-deep"
                 >
                   Mark all read
                 </button>
               )}
             </div>
-            <div className="max-h-80 overflow-y-auto scrollbar-hide">
+            <div className="scrollbar-hide max-h-80 overflow-y-auto">
               {loading ? (
                 <p className="px-4 py-8 text-center text-sm text-muted-foreground">Loading...</p>
               ) : notifications.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                <p className="px-5 py-10 text-center text-sm leading-relaxed text-muted-foreground">
                   No notifications yet. You will see connection requests here.
                 </p>
               ) : (
@@ -337,17 +336,19 @@ export function NotificationBell() {
                       type="button"
                       key={n.id}
                       onClick={() => openNotification(n)}
-                      className={`w-full text-left flex gap-3 px-4 py-3 border-b border-white/[0.04] hover:bg-white/[0.02] transition-colors ${!n.read ? 'bg-white/[0.01]' : ''}`}
+                      className={`no-raise flex w-full gap-3 border-b border-ink/[0.04] px-5 py-3.5 text-left transition-colors hover:bg-paper-2 ${
+                        !n.read ? 'bg-paper-2' : ''
+                      }`}
                     >
-                      <div className={`h-8 w-8 rounded-lg flex items-center justify-center shrink-0 ${colorMap[n.type]}`}>
-                        <Icon className="h-4 w-4" />
+                      <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${colorMap[n.type]}`}>
+                        <Icon strokeWidth={1.5} className="h-4 w-4" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium leading-tight">{n.title}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{n.description}</p>
-                        {n.time && <p className="text-[10px] text-muted-foreground/60 mt-1">{n.time}</p>}
+                        <p className="text-sm font-semibold leading-tight text-ink">{n.title}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{n.description}</p>
+                        {n.time && <p className="mt-1.5 text-[0.68rem] text-muted-foreground/70">{n.time}</p>}
                       </div>
-                      {!n.read && <span className="h-2 w-2 rounded-full bg-violet-400 shrink-0 mt-1.5" />}
+                      {!n.read && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-cobalt" />}
                     </button>
                   );
                 })

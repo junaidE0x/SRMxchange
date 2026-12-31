@@ -1,48 +1,37 @@
-"use client";
+'use client';
 
-import { useState, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { X, Image as ImageIcon, Sparkles, Upload, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { toast } from "sonner";
-import { categories } from "@/lib/mock-data";
-import type { CategoryId, ListingType } from "@/lib/mock-data";
-import { BookOpen, Cpu, FileText, Ticket, Gift } from "lucide-react";
-import { createListing } from "@/lib/listings";
-import { getCurrentUser } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
-import { useEffect } from "react";
+import { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { X, Sparkles, Upload, Trash2, Loader2, BookOpen, Cpu, FileText, Ticket, Gift } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Modal } from '@/components/modal';
+import { SPRING_UI } from '@/components/motion';
+import { toast } from 'sonner';
+import { categories } from '@/lib/mock-data';
+import type { CategoryId, ListingType } from '@/lib/mock-data';
+import { createListing } from '@/lib/listings';
+import { getCurrentUser } from '@/lib/auth';
+import { supabase } from '@/lib/supabase';
 
 const iconMap: Record<string, typeof BookOpen> = {
-  BookOpen,
-  Cpu,
-  FileText,
-  Sparkles,
-  Ticket,
-  Gift,
+  BookOpen, Cpu, FileText, Sparkles, Ticket, Gift,
 };
 
 const types: { id: ListingType; label: string }[] = [
-  { id: "free", label: "Free" },
-  { id: "exchange", label: "Exchange" },
-  { id: "paid", label: "Paid" },
+  { id: 'free', label: 'Free' },
+  { id: 'exchange', label: 'Exchange' },
+  { id: 'paid', label: 'Paid' },
 ];
 
-export function PostListingModal({
-  open,
-  onClose,
-}: {
-  open: boolean;
-  onClose: () => void;
-}) {
-  const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<CategoryId>("books");
-  const [description, setDescription] = useState("");
-  const [type, setType] = useState<ListingType>("free");
-  const [price, setPrice] = useState("");
+export function PostListingModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [title, setTitle] = useState('');
+  const [category, setCategory] = useState<CategoryId>('books');
+  const [description, setDescription] = useState('');
+  const [type, setType] = useState<ListingType>('free');
+  const [price, setPrice] = useState('');
   const [loading, setLoading] = useState(false);
   const [listingCount, setListingCount] = useState<number>(0);
   const MAX = 5;
@@ -53,10 +42,10 @@ export function PostListingModal({
       if (!user) return;
 
       const { count } = await supabase
-        .from("listings")
-        .select("id", { count: "exact", head: true })
-        .eq("posted_by", user.id)
-        .in("status", ["active", "under_review"]);
+        .from('listings')
+        .select('id', { count: 'exact', head: true })
+        .eq('posted_by', user.id)
+        .in('status', ['active', 'under_review']);
 
       setListingCount(count ?? 0);
     }
@@ -75,19 +64,17 @@ export function PostListingModal({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate type and size
-    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
     if (!allowed.includes(file.type)) {
-      toast.error("Only JPEG, PNG and WebP images allowed.");
+      toast.error('Only JPEG, PNG and WebP images allowed.');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be under 5MB.");
+      toast.error('Image must be under 5MB.');
       return;
     }
 
     setImageFile(file);
-    // Show preview immediately
     setImagePreview(URL.createObjectURL(file));
   };
 
@@ -98,27 +85,25 @@ export function PostListingModal({
     }
     setImagePreview(null);
     if (fileInputRef.current) {
-      fileInputRef.current.value = "";
+      fileInputRef.current.value = '';
     }
   };
 
   const uploadToCloudinary = async (file: File): Promise<string | null> => {
     const formData = new FormData();
-    formData.append("file", file);
-    formData.append("upload_preset", "rexchange_listings");
+    formData.append('file', file);
+    formData.append('upload_preset', 'rexchange_listings');
 
     try {
       const res = await fetch(
         `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
-        { method: "POST", body: formData },
+        { method: 'POST', body: formData }
       );
       const data = await res.json();
 
       if (!res.ok || data.error) {
-        console.error("Cloudinary error:", data.error);
-        toast.error(
-          `Image upload failed: ${data.error?.message ?? res.status}`,
-        );
+        console.error('Cloudinary error:', data.error);
+        toast.error(`Image upload failed: ${data.error?.message ?? res.status}`);
         return null;
       }
 
@@ -126,8 +111,8 @@ export function PostListingModal({
       // When it is, call /api/moderate-image here with { imageUrl: data.secure_url }.
       return data.secure_url as string;
     } catch (err) {
-      console.error("Upload error:", err);
-      toast.error("Could not reach the image server. Check your connection.");
+      console.error('Upload error:', err);
+      toast.error('Could not reach the image server. Check your connection.');
       return null;
     }
   };
@@ -139,18 +124,16 @@ export function PostListingModal({
 
     const { user } = await getCurrentUser();
     if (!user) {
-      toast.error("You must be logged in to post.");
+      toast.error('You must be logged in to post.');
       setLoading(false);
       setIsUploading(false);
       return;
     }
 
-    // Upload image to Cloudinary first if one was selected
     let imageUrl = null;
     if (imageFile) {
       const uploadResult = await uploadToCloudinary(imageFile);
       if (!uploadResult) {
-        // Error already shown in uploadToCloudinary
         setLoading(false);
         setIsUploading(false);
         return;
@@ -163,250 +146,264 @@ export function PostListingModal({
       category,
       description,
       type,
-      price: type === "paid" ? price : undefined,
+      price: type === 'paid' ? price : undefined,
       postedBy: user.id,
-      imageUrl, // pass the Cloudinary URL
+      imageUrl,
     });
 
     if (flagged) {
-      toast.error(
-        error?.message ||
-          "Your listing contains inappropriate content and cannot be posted.",
-      );
+      toast.error(error?.message || 'Your listing contains inappropriate content and cannot be posted.');
       setLoading(false);
       setIsUploading(false);
       return;
     }
 
     if (error) {
-      console.error("Insert failed:", error);
-      toast.error(error.message ?? "Failed to post listing.");
+      console.error('Insert failed:', error);
+      toast.error(error.message || 'Failed to post listing.');
       setLoading(false);
       setIsUploading(false);
       return;
     }
 
-    toast.success("Listing posted successfully!");
+    toast.success('Listing posted successfully!');
 
-    // Reset form
     setLoading(false);
     setIsUploading(false);
-    setTitle("");
-    setDescription("");
-    setPrice("");
-    setType("free");
+    setTitle('');
+    setDescription('');
+    setPrice('');
+    setType('free');
     removeImage();
     onClose();
     window.location.reload();
   };
 
   return (
-    <AnimatePresence>
-      {open && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"
+    <Modal open={open} onClose={onClose} label="Post a listing" className="max-w-lg">
+      <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink/[0.05] bg-paper px-6 py-5">
+        <div>
+          <h2 className="font-display text-2xl font-extrabold tracking-[-0.035em] text-ink">
+            Post a listing
+          </h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            Takes under a minute. Honest details help.
+          </p>
+        </div>
+        <button
+          onClick={onClose}
+          aria-label="Close"
+          className="no-raise grid h-10 w-10 place-items-center rounded-full bg-paper-2 text-ink transition-all duration-500 ease-spring hover:rotate-90 hover:bg-paper-2"
+        >
+          <X strokeWidth={1.5} className="h-4 w-4" />
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-6 px-6 pb-7 pt-5">
+        <div className="space-y-2">
+          <Label htmlFor="title" className="text-sm font-semibold text-ink">
+            Title
+          </Label>
+          <Input
+            id="title"
+            placeholder="e.g. Calculus by Thomas, 3rd sem"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            maxLength={100}
+            required
           />
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="glass-strong rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto pointer-events-auto shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="sticky top-0 z-10 flex items-center justify-between p-5 border-b border-white/[0.06] bg-background/80 backdrop-blur-xl rounded-t-2xl">
-                <h2 className="text-lg font-bold flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-violet-400" />
-                  Post a Listing
-                </h2>
+        </div>
+
+        <div className="space-y-2.5">
+          <Label className="text-sm font-semibold text-ink">Category</Label>
+          <div className="grid grid-cols-3 gap-2">
+            {categories.map((cat) => {
+              const Icon = iconMap[cat.icon];
+              const active = category === cat.id;
+              return (
                 <button
-                  onClick={onClose}
-                  className="h-8 w-8 rounded-lg hover:bg-white/5 flex items-center justify-center transition-colors"
+                  key={cat.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setCategory(cat.id)}
+                  className={`no-raise relative flex flex-col items-center gap-1.5 rounded-2xl px-2 py-3.5 text-xs font-semibold active:scale-[0.97] ${
+                    active
+                      ? 'text-white'
+                      : 'bg-paper-2 text-muted-foreground hover:bg-paper-2 hover:text-ink'
+                  }`}
                 >
-                  <X className="h-4 w-4 text-muted-foreground" />
-                </button>
-              </div>
-
-              <form onSubmit={handleSubmit} className="p-5 space-y-5">
-                <div className="space-y-2">
-                  <Label htmlFor="title">Title</Label>
-                  <Input
-                    id="title"
-                    placeholder="e.g. Calculus by Thomas — 3rd Sem"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    maxLength={100}
-                    required
-                    className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Category</Label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {categories.map((cat) => {
-                      const Icon = iconMap[cat.icon];
-                      const active = category === cat.id;
-                      return (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => setCategory(cat.id)}
-                          className={`flex flex-col items-center gap-1.5 rounded-xl border p-3 transition-all ${
-                            active
-                              ? "border-violet-500/50 bg-violet-500/10 shadow-[0_0_20px_-5px_rgba(124,58,237,0.4)]"
-                              : "border-white/[0.08] hover:border-white/20 bg-white/[0.02]"
-                          }`}
-                        >
-                          <Icon
-                            className={`h-5 w-5 ${active ? "text-violet-400" : "text-muted-foreground"}`}
-                          />
-                          <span
-                            className={`text-[11px] font-medium ${active ? "text-foreground" : "text-muted-foreground"}`}
-                          >
-                            {cat.label.split(" ")[0]}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Describe the item, condition, pickup location on campus..."
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    maxLength={1000}
-                    required
-                    rows={4}
-                    className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50 resize-none"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Type</Label>
-                  <div className="flex gap-2 p-1 rounded-xl bg-white/[0.03] border border-white/[0.08]">
-                    {types.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setType(t.id)}
-                        className={`flex-1 rounded-lg py-2 text-sm font-medium transition-all ${
-                          type === t.id
-                            ? "bg-gradient-to-r from-violet-600 to-violet-500 text-white shadow-lg shadow-violet-500/20"
-                            : "text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <AnimatePresence>
-                  {type === "paid" && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="space-y-2 pt-1">
-                        <Label htmlFor="price">Price (₹)</Label>
-                        <Input
-                          id="price"
-                          type="number"
-                          placeholder="e.g. 250"
-                          value={price}
-                          onChange={(e) => setPrice(e.target.value)}
-                          className="bg-white/[0.03] border-white/10 focus-visible:ring-violet-500/50"
-                        />
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                {/* Image Upload Section */}
-                <div className="space-y-2">
-                  <Label>Image (optional)</Label>
-                  <label className="relative flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-white/10 rounded-xl cursor-pointer hover:border-violet-500/50 transition-colors overflow-hidden">
-                    {imagePreview ? (
-                      <>
-                        <img
-                          src={imagePreview}
-                          className="w-full h-full object-cover"
-                          alt="Preview"
-                        />
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            removeImage();
-                          }}
-                          className="absolute top-2 right-2 h-8 w-8 rounded-full bg-black/70 hover:bg-black/90 flex items-center justify-center transition-colors"
-                        >
-                          <Trash2 className="h-4 w-4 text-white" />
-                        </button>
-                      </>
-                    ) : (
-                      <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                        <Upload className="h-6 w-6" />
-                        <span className="text-sm">Click to upload image</span>
-                        <span className="text-xs">
-                          JPEG, PNG, WebP · Max 5MB
-                        </span>
-                      </div>
-                    )}
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleImageChange}
-                      className="hidden"
+                  {active && (
+                    <motion.span
+                      layoutId="post-cat-pill"
+                      className="absolute inset-0 rounded-2xl bg-solid shadow-[0_16px_28px_-18px_rgba(14,22,38,0.8)]"
+                      transition={SPRING_UI}
                     />
-                  </label>
-                </div>
-
-                {/* Listing slot indicator */}
-                <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
-                  <span>Listings used</span>
-                  <span
-                    className={
-                      listingCount >= MAX ? "text-red-400" : "text-violet-400"
-                    }
-                  >
-                    {listingCount} / {MAX}
-                  </span>
-                </div>
-
-                {/* Disable button if limit reached */}
-                <Button
-                  type="submit"
-                  disabled={loading || isUploading || listingCount >= MAX}
-                  className="w-full bg-gradient-to-r from-violet-600 to-violet-500 hover:from-violet-500 hover:to-violet-400 text-white rounded-xl py-2.5 transition-transform hover:scale-[1.02] shadow-lg shadow-violet-500/20 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-                >
-                  {listingCount >= MAX
-                    ? `Limit reached (${MAX} max)`
-                    : isUploading
-                      ? "Uploading..."
-                      : loading
-                        ? "Posting..."
-                        : "Post Listing"}
-                </Button>
-              </form>
-            </motion.div>
+                  )}
+                  <Icon
+                    strokeWidth={1.5}
+                    className={`relative h-5 w-5 ${active ? 'text-marigold' : ''}`}
+                  />
+                  <span className="relative">{cat.id === 'tickets' ? 'Tickets' : cat.label.split(' ')[0]}</span>
+                </button>
+              );
+            })}
           </div>
-        </>
-      )}
-    </AnimatePresence>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="description" className="text-sm font-semibold text-ink">
+            Description
+          </Label>
+          <Textarea
+            id="description"
+            placeholder="Describe the item, condition, pickup location on campus..."
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={1000}
+            required
+            rows={4}
+          />
+        </div>
+
+        <div className="space-y-2.5">
+          <Label className="text-sm font-semibold text-ink">Type</Label>
+          <div className="flex gap-1 rounded-full bg-paper-2 p-1">
+            {types.map((t) => {
+              const active = type === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setType(t.id)}
+                  className={`no-raise relative flex-1 rounded-full py-2.5 text-sm font-semibold transition-colors duration-300 ease-spring ${
+                    active ? 'text-ink' : 'text-muted-foreground hover:text-ink'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="post-type-pill"
+                      className="absolute inset-0 rounded-full bg-paper shadow-[0_8px_18px_-12px_rgba(14,22,38,0.45)]"
+                      transition={SPRING_UI}
+                    />
+                  )}
+                  <span className="relative">{t.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <AnimatePresence initial={false}>
+          {type === 'paid' && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.45, ease: [0.32, 0.72, 0, 1] }}
+              className="overflow-hidden"
+            >
+              <div className="space-y-2 pb-1">
+                <Label htmlFor="price" className="text-sm font-semibold text-ink">
+                  Price (₹)
+                </Label>
+                <Input
+                  id="price"
+                  type="number"
+                  placeholder="e.g. 250"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Image Upload Section */}
+        <div className="space-y-2">
+          <Label className="text-sm font-semibold text-ink">
+            Photo <span className="font-normal text-muted-foreground">(optional)</span>
+          </Label>
+          <label className="group relative flex h-36 w-full cursor-pointer flex-col items-center justify-center overflow-hidden rounded-[1.5rem] border-2 border-dashed border-ink/10 bg-paper-2 transition-colors duration-500 ease-spring hover:border-cobalt/40 hover:bg-paper-2">
+            {imagePreview ? (
+              <>
+                <motion.img
+                  initial={{ opacity: 0, scale: 1.04 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }}
+                  src={imagePreview}
+                  className="h-full w-full object-cover"
+                  alt="Preview"
+                />
+                <button
+                  type="button"
+                  aria-label="Remove photo"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeImage();
+                  }}
+                  className="no-raise absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-paper text-ink shadow-float transition-transform duration-500 ease-spring hover:scale-105 active:scale-95"
+                >
+                  <Trash2 strokeWidth={1.5} className="h-4 w-4" />
+                </button>
+              </>
+            ) : (
+              <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                <span className="grid h-11 w-11 place-items-center rounded-full bg-paper shadow-[inset_0_0_0_1px_rgba(14,22,38,0.06)] transition-transform duration-500 ease-spring group-hover:-translate-y-0.5">
+                  <Upload strokeWidth={1.5} className="h-5 w-5 text-ink" />
+                </span>
+                <span className="text-sm font-semibold text-ink">Add a photo of the item</span>
+                <span className="text-xs">JPEG, PNG or WebP, up to 5 MB</span>
+              </div>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleImageChange}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        {/* Listing slots */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-muted-foreground">Listings used</span>
+            <span className={`font-semibold tabular-nums ${listingCount >= MAX ? 'text-red-600' : 'text-ink'}`}>
+              {listingCount} of {MAX}
+            </span>
+          </div>
+          <div className="flex gap-1.5">
+            {Array.from({ length: MAX }).map((_, i) => (
+              <span
+                key={i}
+                className="h-1.5 flex-1 rounded-full transition-colors duration-500 ease-spring"
+                style={{
+                  backgroundColor: i < listingCount
+                    ? listingCount >= MAX ? '#dc2626' : 'var(--ink)'
+                    : 'rgba(14,22,38,0.08)',
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <Button
+          type="submit"
+          disabled={loading || isUploading || listingCount >= MAX}
+          className="h-12 w-full text-sm disabled:hover:scale-100"
+        >
+          {(loading || isUploading) && <Loader2 className="h-4 w-4 animate-spin" />}
+          {listingCount >= MAX
+            ? `Limit reached (${MAX} max)`
+            : isUploading
+              ? 'Uploading...'
+              : loading
+                ? 'Posting...'
+                : 'Post listing'}
+        </Button>
+      </form>
+    </Modal>
   );
 }
